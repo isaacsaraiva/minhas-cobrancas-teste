@@ -272,6 +272,26 @@
       }
       .como-funciona h2 { margin: 0 0 8px; font-size: 18px; font-weight: 720; letter-spacing: -0.015em; }
       .como-funciona p { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
+      .lembretes-calendario {
+        margin-top: 16px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+      }
+      .lembretes-calendario .cabecalho {
+        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      }
+      .lembretes-calendario h2 { margin: 0; font-size: 18px; font-weight: 720; letter-spacing: -0.015em; }
+      .lembretes-calendario .explicacao { margin-top: 10px; }
+      .lembretes-calendario .explicacao > summary {
+        cursor: pointer; list-style: none; color: var(--accent); font-weight: 650; font-size: 15px;
+        display: flex; align-items: center; gap: 6px; min-height: 32px;
+      }
+      .lembretes-calendario .explicacao > summary::-webkit-details-marker { display: none; }
+      .lembretes-calendario .explicacao > summary::after {
+        content: "›"; font-size: 20px; line-height: 1; transition: transform 0.15s ease;
+      }
+      .lembretes-calendario .explicacao[open] > summary::after { transform: rotate(90deg); }
+      .lembretes-calendario .explicacao p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+      .lembretes-calendario #status-calendario { margin: 10px 0 0; color: var(--muted); font-size: 14.5px; }
       .botoes-backup { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
       .linha-interruptor {
         display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -496,20 +516,25 @@
           <input type="file" id="campo-importar" accept="application/json,.json" hidden />
         </div>
         <p id="status-backup">Nenhum backup exportado ainda neste aparelho.</p>
-        <div class="linha-interruptor">
-          <div>
-            <div class="rotulo">Lembretes no calendário</div>
-            <div class="ajuda">Avisa no dia do vencimento, às 8h, mesmo com o aplicativo fechado. O aviso é genérico, sem nome nem valor.</div>
-          </div>
+        </div>
+      </details>
+
+      <section class="lembretes-calendario" aria-labelledby="titulo-lembretes">
+        <div class="cabecalho">
+          <h2 id="titulo-lembretes">Lembretes no calendário</h2>
           <label class="interruptor">
             <input type="checkbox" id="interruptor-calendario" checked aria-label="Ligar ou desligar os lembretes no calendário" />
             <span class="trilho"></span>
           </label>
         </div>
+        <details class="explicacao">
+          <summary>Como funciona</summary>
+          <p>Avisa no dia do vencimento, às 8h, mesmo com o aplicativo fechado. O aviso é genérico, sem nome nem valor.</p>
+          <p>Ao tocar no botão, um arquivo de calendário é gerado para importar no Calendário do aparelho. Repita quando cadastrar cobrança nova ou alguém pagar, para atualizar os lembretes. Para desligar uma cobrança só, edite ela e desligue “Lembrar no calendário”.</p>
+        </details>
         <button type="button" class="btn-calendario" id="btn-calendario">Adicionar lembretes ao calendário</button>
-        <p id="status-calendario">Ao tocar, um arquivo de calendário é gerado para importar no Calendário do aparelho. Repita quando cadastrar cobrança nova ou alguém pagar, para atualizar os lembretes. Para desligar uma cobrança só, edite ela e desligue “Lembrar no calendário”.</p>
-        </div>
-      </details>
+        <p id="status-calendario"></p>
+      </section>
     </main>
 
     <div class="barra-inferior">
