@@ -273,6 +273,38 @@
       .como-funciona h2 { margin: 0 0 8px; font-size: 18px; font-weight: 720; letter-spacing: -0.015em; }
       .como-funciona p { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
       .botoes-backup { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+      .linha-interruptor {
+        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+        margin-top: 16px; padding: 14px 0 0; border-top: 1px solid var(--line);
+      }
+      .linha-interruptor .rotulo { font-weight: 650; font-size: 15.5px; }
+      .linha-interruptor .ajuda { color: var(--muted); font-size: 14px; margin-top: 2px; }
+      .interruptor { position: relative; flex: 0 0 auto; width: 54px; height: 32px; }
+      .interruptor input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+      .interruptor .trilho {
+        position: absolute; inset: 0; border-radius: 999px; background: var(--line);
+        transition: background 0.15s ease; pointer-events: none;
+      }
+      .interruptor .trilho::after {
+        content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px;
+        border-radius: 50%; background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+        transition: transform 0.15s ease;
+      }
+      .interruptor input:checked + .trilho { background: var(--accent); }
+      .interruptor input:checked + .trilho::after { transform: translateX(22px); }
+      .interruptor input:focus-visible + .trilho { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .btn-calendario {
+        margin-top: 12px; width: 100%; min-height: 52px; padding: 12px 16px; border-radius: 11px;
+        border: 1px solid var(--accent); background: var(--surface); color: var(--accent);
+        font-weight: 700; font-size: 16px;
+      }
+      .btn-calendario:disabled { opacity: 0.45; }
+      .campo-interruptor {
+        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+        padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; margin-top: 4px;
+      }
+      .campo-interruptor .rotulo { font-weight: 650; font-size: 15.5px; }
+      .campo-interruptor .ajuda { color: var(--muted); font-size: 14px; margin-top: 2px; }
       .botoes-backup button {
         flex: 1 1 200px; min-height: 52px; border-radius: 11px;
         font-weight: 680; font-size: 16px; padding: 12px;
@@ -464,6 +496,18 @@
           <input type="file" id="campo-importar" accept="application/json,.json" hidden />
         </div>
         <p id="status-backup">Nenhum backup exportado ainda neste aparelho.</p>
+        <div class="linha-interruptor">
+          <div>
+            <div class="rotulo">Lembretes no calendário</div>
+            <div class="ajuda">Avisa 2 dias antes e no dia do vencimento, às 8h, mesmo com o aplicativo fechado. O aviso é genérico, sem nome nem valor.</div>
+          </div>
+          <label class="interruptor">
+            <input type="checkbox" id="interruptor-calendario" checked aria-label="Ligar ou desligar os lembretes no calendário" />
+            <span class="trilho"></span>
+          </label>
+        </div>
+        <button type="button" class="btn-calendario" id="btn-calendario">Adicionar lembretes ao calendário</button>
+        <p id="status-calendario">Ao tocar, um arquivo de calendário é gerado para importar no Calendário do aparelho. Repita quando cadastrar cobrança nova ou alguém pagar, para atualizar os lembretes. Para desligar uma cobrança só, edite ela e desligue “Lembrar no calendário”.</p>
         </div>
       </details>
     </main>
@@ -557,6 +601,16 @@
             <div class="ajuda">As próximas vencem de mês em mês, no mesmo dia.</div>
           </div>
           <div class="campo">
+            <div class="campo-interruptor">
+              <div>
+                <div class="rotulo">Lembrar no calendário</div>
+                <div class="ajuda">Entra nos lembretes de vencimento desta cobrança.</div>
+              </div>
+              <label class="interruptor">
+                <input type="checkbox" id="campo-lembrete" checked aria-label="Lembrar esta cobrança no calendário" />
+                <span class="trilho"></span>
+              </label>
+            </div>
             <label for="campo-obs">Observações (se quiser)</label>
             <textarea id="campo-obs" placeholder="Ex.: paga toda sexta, combinou de trazer o restante dia 10…"></textarea>
           </div>
@@ -674,7 +728,7 @@
 
         /* ---------- estado: guardado só neste aparelho ---------- */
         var CHAVE = "minhas-cobrancas-pwa-v1";
-        var estado = { versao: 1, salvoEm: null, exemplo: true, cobrancas: [], ultimoBackupEm: null, lembrarBackupEm: null };
+        var estado = { versao: 1, salvoEm: null, exemplo: true, cobrancas: [], ultimoBackupEm: null, lembrarBackupEm: null, lembretesCalendario: true, lembretesSequencia: 0 };
         var tinhaDados = false;
         try {
           var guardado = window.localStorage.getItem(CHAVE);
@@ -832,9 +886,82 @@
             : "Nenhum backup exportado ainda neste aparelho.";
         }
 
+        function lembretesLigados() { return estado.lembretesCalendario !== false; }
+        function atualizarControleCalendario() {
+          $("interruptor-calendario").checked = lembretesLigados();
+          $("btn-calendario").disabled = !lembretesLigados();
+        }
+        function gerarLembretesCalendario() {
+          if (!lembretesLigados()) return;
+          var hoje = hojeISO();
+          var porData = {};
+          estado.cobrancas.forEach(function (c) {
+            if (c.exemplo || c.lembreteCalendario === false) return;
+            var restante = c.valorPago || 0;
+            parcelasDe(c).forEach(function (parcela) {
+              var pagoNesta = Math.min(restante, parcela.valor);
+              restante -= pagoNesta;
+              if (parcela.valor - pagoNesta <= 0.004) return;
+              if (parcela.vencimento < hoje) return;
+              porData[parcela.vencimento] = (porData[parcela.vencimento] || 0) + 1;
+            });
+          });
+          var datas = Object.keys(porData).sort();
+          if (!datas.length) {
+            mostrarToast("Nenhum vencimento futuro para lembrar. Cadastre uma cobrança ou ligue o lembrete dela.");
+            return;
+          }
+          estado.lembretesSequencia = (estado.lembretesSequencia || 0) + 1;
+          persistir();
+          var agora = new Date();
+          function dois(n) { return (n < 10 ? "0" : "") + n; }
+          var carimbo = agora.getUTCFullYear() + dois(agora.getUTCMonth() + 1) + dois(agora.getUTCDate()) +
+            "T" + dois(agora.getUTCHours()) + dois(agora.getUTCMinutes()) + dois(agora.getUTCSeconds()) + "Z";
+          var linhas = ["BEGIN:VCALENDAR", "VERSION:2.0",
+            "PRODID:-//Minhas Cobrancas//Lembretes//PT-BR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+          datas.forEach(function (data) {
+            var qtd = porData[data];
+            var compacta = data.replace(/-/g, "");
+            linhas.push("BEGIN:VEVENT");
+            linhas.push("UID:lembrete-" + data + "@minhas-cobrancas");
+            linhas.push("DTSTAMP:" + carimbo);
+            linhas.push("SEQUENCE:" + estado.lembretesSequencia);
+            linhas.push("DTSTART:" + compacta + "T080000");
+            linhas.push("DTEND:" + compacta + "T081500");
+            linhas.push("SUMMARY:" + (qtd === 1 ? "1 cobrança vence hoje" : qtd + " cobranças vencem hoje"));
+            linhas.push("DESCRIPTION:Abra o aplicativo Minhas Cobranças para ver quem vence hoje.");
+            linhas.push("BEGIN:VALARM");
+            linhas.push("ACTION:DISPLAY");
+            linhas.push("DESCRIPTION:Cobranças vencem em 2 dias. Abra o Minhas Cobranças para conferir.");
+            linhas.push("TRIGGER:-P2D");
+            linhas.push("END:VALARM");
+            linhas.push("BEGIN:VALARM");
+            linhas.push("ACTION:DISPLAY");
+            linhas.push("DESCRIPTION:Cobranças vencem hoje. Abra o Minhas Cobranças para conferir.");
+            linhas.push("TRIGGER:PT0S");
+            linhas.push("END:VALARM");
+            linhas.push("END:VEVENT");
+          });
+          linhas.push("END:VCALENDAR");
+          var blob = new Blob([linhas.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = "lembretes-cobrancas.ics";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          $("status-calendario").textContent = "Arquivo gerado com " + datas.length +
+            (datas.length === 1 ? " dia de vencimento" : " dias de vencimento") +
+            ". Abra o arquivo baixado e confirme a importação no Calendário. Repita quando cadastrar cobrança nova ou alguém pagar.";
+          mostrarToast("Lembretes gerados. Abra o arquivo e confirme no Calendário.");
+        }
+
         function renderizar() {
           atualizarFlagExemplo();
           atualizarAvisoBackup();
+          atualizarControleCalendario();
           $("aviso-prototipo").hidden = !estado.exemplo;
 
           var totalReceber = 0, totalAtrasado = 0, totalHoje = 0, totalRecebido = 0;
@@ -1046,6 +1173,7 @@
           $("campo-modo-parcelas").value = cobranca && cobranca.modoParcelas === "personalizado" ? "personalizado" : "iguais";
           $("campo-vencimento").value = cobranca ? parcelasAtuais[0].vencimento : hojeISO();
           $("campo-obs").value = cobranca ? (cobranca.observacoes || "") : "";
+          $("campo-lembrete").checked = !cobranca || cobranca.lembreteCalendario !== false;
           $("lista-parcelas-personalizadas").innerHTML = "";
           if (cobranca && cobranca.modoParcelas === "personalizado") {
             montarParcelasPersonalizadas(parcelasAtuais);
@@ -1195,7 +1323,8 @@
             valorTotal: calc.total,
             valorPago: pago,
             vencimento: calc.parcelas[0].vencimento,
-            observacoes: $("campo-obs").value.trim()
+            observacoes: $("campo-obs").value.trim(),
+            lembreteCalendario: $("campo-lembrete").checked
           };
 
           if (editandoId) {
@@ -1362,6 +1491,15 @@
           mostrarToast("Backup exportado. Guarde o arquivo baixado em lugar seguro.");
         }
         $("btn-exportar").addEventListener("click", exportarBackup);
+        $("btn-calendario").addEventListener("click", gerarLembretesCalendario);
+        $("interruptor-calendario").addEventListener("change", function () {
+          estado.lembretesCalendario = this.checked;
+          persistir();
+          atualizarControleCalendario();
+          mostrarToast(this.checked
+            ? "Lembretes no calendário ligados. Toque em “Adicionar lembretes ao calendário” para importar."
+            : "Lembretes no calendário desligados. Apague os eventos já importados no Calendário, se quiser.");
+        });
         $("btn-exportar-agora").addEventListener("click", exportarBackup);
         $("btn-lembrar-backup").addEventListener("click", function () {
           estado.lembrarBackupEm = dataRelativa(7);
@@ -1425,6 +1563,7 @@
                 valorPago: arredondar(Math.min(c.valorPago, totalImportado)),
                 vencimento: parcelasImportadas ? parcelasImportadas[0].vencimento : c.vencimento,
                 observacoes: typeof c.observacoes === "string" ? c.observacoes : "",
+                lembreteCalendario: c.lembreteCalendario !== false,
                 historico: Array.isArray(c.historico) ? c.historico.filter(function (h) {
                   return h && typeof h.valor === "number" && typeof h.data === "string";
                 }) : []
