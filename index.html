@@ -84,7 +84,7 @@
       header.topo h1 { margin: 0; font-size: 27px; font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; }
       header.topo p { margin: 6px 0 0; font-size: 15px; color: var(--muted); max-width: 600px; }
 
-      .aviso-prototipo, .aviso-instalar, .lembrete {
+      .aviso-prototipo, .aviso-instalar, .lembrete, .aviso-backup {
         margin-top: 16px;
         background: var(--surface);
         border: 1px solid var(--line);
@@ -95,6 +95,22 @@
       }
       .aviso-instalar { border-left-color: var(--accent); }
       .lembrete { border-left-color: var(--red); display: flex; gap: 12px; align-items: flex-start; }
+      .aviso-backup { border-left-color: var(--amber); }
+      .aviso-backup > strong {
+        display: block; font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em;
+      }
+      .aviso-backup p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+      .aviso-backup .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .aviso-backup .acoes button {
+        min-height: 48px; padding: 11px 16px; border-radius: 11px;
+        font-weight: 680; font-size: 15.5px;
+      }
+      .aviso-backup .btn-exportar-agora {
+        background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); flex: 1 1 180px;
+      }
+      .aviso-backup .btn-lembrar-depois {
+        background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+      }
       .lembrete .texto > strong {
         display: block; font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em;
       }
@@ -353,6 +369,14 @@
     </header>
 
     <main class="wrap">
+      <section class="aviso-backup" id="aviso-backup" hidden aria-live="polite">
+        <strong id="aviso-backup-titulo">Hora de exportar um backup</strong>
+        <p id="aviso-backup-texto"></p>
+        <div class="acoes">
+          <button type="button" class="btn-exportar-agora" id="btn-exportar-agora">Exportar backup agora</button>
+          <button type="button" class="btn-lembrar-depois" id="btn-lembrar-backup">Lembrar-me em 7 dias</button>
+        </div>
+      </section>
       <details class="aviso-instalar" id="aviso-instalar" hidden>
         <summary>Primeiro, instale na tela de início</summary>
         <div class="conteudo-retratil">
@@ -430,7 +454,7 @@
           <button type="button" class="btn-importar" id="btn-importar">Importar backup</button>
           <input type="file" id="campo-importar" accept="application/json,.json" hidden />
         </div>
-        <p id="status-backup">Nenhum backup exportado nesta sessão.</p>
+        <p id="status-backup">Nenhum backup exportado ainda neste aparelho.</p>
         </div>
       </details>
     </main>
@@ -641,7 +665,7 @@
 
         /* ---------- estado: guardado só neste aparelho ---------- */
         var CHAVE = "minhas-cobrancas-pwa-v1";
-        var estado = { versao: 1, salvoEm: null, exemplo: true, cobrancas: [] };
+        var estado = { versao: 1, salvoEm: null, exemplo: true, cobrancas: [], ultimoBackupEm: null, lembrarBackupEm: null };
         var tinhaDados = false;
         try {
           var guardado = window.localStorage.getItem(CHAVE);
@@ -776,8 +800,32 @@
           return n + " " + (n === 1 ? singular : pluralTexto);
         }
 
+        function diasDesde(iso) {
+          if (!iso) return null;
+          return -diferencaDias(iso);
+        }
+        function atualizarAvisoBackup() {
+          var temDadosReais = estado.cobrancas.some(function (c) { return !c.exemplo; });
+          var dias = diasDesde(estado.ultimoBackupEm);
+          var adiado = estado.lembrarBackupEm && diferencaDias(estado.lembrarBackupEm) > 0;
+          var deveAvisar = temDadosReais && !adiado && (dias === null || dias > 30);
+          var aviso = $("aviso-backup");
+          aviso.hidden = !deveAvisar;
+          if (deveAvisar) {
+            $("aviso-backup-texto").textContent = dias === null
+              ? "Você ainda não exportou nenhum backup neste aparelho. Exporte um agora e guarde o arquivo em lugar seguro — se o celular for perdido ou o aplicativo apagado, é esse arquivo que salva suas cobranças."
+              : "Seu último backup foi exportado em " + formatarData(estado.ultimoBackupEm) +
+                " (há " + dias + " dias). Exporte um novo e guarde o arquivo em lugar seguro.";
+          }
+          $("status-backup").textContent = estado.ultimoBackupEm
+            ? "Último backup exportado em " + formatarData(estado.ultimoBackupEm) +
+              (dias === 0 ? " (hoje)." : dias === 1 ? " (ontem)." : " (há " + dias + " dias).")
+            : "Nenhum backup exportado ainda neste aparelho.";
+        }
+
         function renderizar() {
           atualizarFlagExemplo();
+          atualizarAvisoBackup();
           $("aviso-prototipo").hidden = !estado.exemplo;
 
           var totalReceber = 0, totalAtrasado = 0, totalHoje = 0, totalRecebido = 0;
@@ -1298,10 +1346,20 @@
           link.click();
           link.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-          $("status-backup").textContent = "Backup exportado em " + formatarData(hojeISO()) + ". Guarde esse arquivo em lugar seguro.";
+          estado.ultimoBackupEm = hojeISO();
+          estado.lembrarBackupEm = null;
+          persistir();
+          atualizarAvisoBackup();
           mostrarToast("Backup exportado. Guarde o arquivo baixado em lugar seguro.");
         }
         $("btn-exportar").addEventListener("click", exportarBackup);
+        $("btn-exportar-agora").addEventListener("click", exportarBackup);
+        $("btn-lembrar-backup").addEventListener("click", function () {
+          estado.lembrarBackupEm = dataRelativa(7);
+          persistir();
+          atualizarAvisoBackup();
+          mostrarToast("Combinado: lembro do backup daqui a 7 dias.");
+        });
 
         function cobrancaValida(c) {
           return c && typeof c.cliente === "string" && c.cliente.trim() &&
@@ -1364,6 +1422,11 @@
               };
             });
             lembreteFechado = false;
+            var dataExportacao = typeof dados.exportadoEm === "string"
+              ? dados.exportadoEm.slice(0, 10) : "";
+            estado.ultimoBackupEm = /^\d{4}-\d{2}-\d{2}$/.test(dataExportacao)
+              ? dataExportacao : hojeISO();
+            estado.lembrarBackupEm = null;
             marcarAlterado();
             renderizar();
             mostrarToast("Backup importado e salvo neste aparelho.");
