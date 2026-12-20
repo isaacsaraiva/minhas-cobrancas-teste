@@ -241,6 +241,21 @@
       .venda .detalhe-venda { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
       .venda .valor-venda { font-size: 18px; font-weight: 760; white-space: nowrap; color: var(--accent); }
       .venda .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .vinculo-venda {
+        display: block; width: 100%; text-align: left; margin-top: 12px;
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 12px; padding: 11px 14px; color: var(--muted);
+        font-size: 14.5px; line-height: 1.45;
+      }
+      button.vinculo-venda { cursor: pointer; }
+      button.vinculo-venda:active { border-color: var(--accent); }
+      .vinculo-venda .linha-vinculo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+      .vinculo-venda .ir-cobranca { color: var(--accent); font-weight: 700; white-space: nowrap; }
+      .vinculo-venda strong { color: var(--ink); }
+      .cobranca.destacada {
+        outline: 3px solid var(--accent); outline-offset: 2px;
+        transition: outline-color 0.4s ease;
+      }
 
       h2.titulo-lista { font-size: 20px; font-weight: 750; letter-spacing: -0.015em; margin: 26px 0 2px; }
       .subtitulo-lista { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; }
@@ -985,6 +1000,7 @@
         var vendendoId = null;
         var excluindoVendaId = null;
         var vendaValorEditado = false;
+        var vendaAguardandoCobrancaId = null;
         var pagandoId = null;
         var excluindoId = null;
         var lembreteFechado = false;
@@ -1201,10 +1217,36 @@
             return;
           }
           lista.innerHTML = vendas.map(function (v) {
+            var cobranca = v.cobrancaId
+              ? estado.cobrancas.find(function (c) { return c.id === v.cobrancaId; })
+              : null;
+            var vinculo;
+            if (cobranca) {
+              var analise = analisarParcelas(cobranca);
+              var s = situacao(cobranca);
+              var parcelasTexto = analise.parcelas.length > 1
+                ? "Parcelas: <strong>" + analise.qtdPagas + " de " + analise.parcelas.length + " pagas</strong> · "
+                : "";
+              var proximaTexto = s !== "paga" && analise.proxima
+                ? " · próxima vence em <strong>" + formatarData(analise.proxima.vencimento) + "</strong>"
+                : "";
+              vinculo =
+                '<button type="button" class="vinculo-venda" data-acao-venda="abrir-cobranca" data-id="' + v.id +
+                '" aria-label="Abrir a cobrança de ' + escapar(cobranca.cliente) + '">' +
+                '<span class="linha-vinculo"><span class="selo ' + s + '">' + textoSituacao(cobranca) + "</span>" +
+                '<span class="ir-cobranca">Ver cobrança ›</span></span>' +
+                "<span>" + parcelasTexto +
+                "Já pagou <strong>" + reais(cobranca.valorPago) + "</strong> · falta <strong>" +
+                reais(saldo(cobranca)) + "</strong>" + proximaTexto + "</span></button>";
+            } else if (v.cobrancaId) {
+              vinculo = '<div class="vinculo-venda">A cobrança vinculada a esta venda foi excluída.</div>';
+            } else {
+              vinculo = '<div class="vinculo-venda">Sem cobrança vinculada (venda à vista ou cobrança não criada).</div>';
+            }
             return '<article class="venda"><div class="cabeca"><div><h3>' + escapar(v.nomeBem) + "</h3>" +
               '<p class="detalhe-venda">' + plural(v.quantidade, "unidade", "unidades") +
               " para <strong>" + escapar(v.comprador) + "</strong> em " + formatarData(v.data) + "</p></div>" +
-              '<span class="valor-venda">' + reais(v.valorTotal) + "</span></div>" +
+              '<span class="valor-venda">' + reais(v.valorTotal) + "</span></div>" + vinculo +
               '<div class="botoes"><button type="button" class="btn btn-excluir" data-acao-venda="excluir" data-id="' +
               v.id + '">Excluir venda</button></div></article>';
           }).join("");
@@ -1382,7 +1424,7 @@
             var s = situacao(c);
             var tipoTexto = c.tipo === "venda" ? "Venda" : "Empréstimo";
             var desc = c.descricao ? " · " + escapar(c.descricao) : "";
-            var html = '<article class="cobranca ' + s + '">';
+            var html = '<article class="cobranca ' + s + '" data-cobranca-card="' + c.id + '">';
             html += '<div class="cabeca"><div><h3>' + escapar(c.cliente) + '</h3>';
             html += '<p class="tipo-desc">' + tipoTexto + desc + "</p></div>";
             html += '<span class="selo ' + s + '">' + textoSituacao(c) + "</span></div>";
@@ -1491,6 +1533,7 @@
         /* ---------- adicionar / editar ---------- */
         function abrirFormulario(cobranca, prefill) {
           editandoId = cobranca ? cobranca.id : null;
+          vendaAguardandoCobrancaId = !cobranca && prefill && prefill.vendaId ? prefill.vendaId : null;
           $("titulo-formulario").textContent = cobranca ? "Editar cobrança" : prefill ? "Cobrança da venda" : "Nova cobrança";
           $("btn-confirmar-formulario").textContent = cobranca ? "Guardar as mudanças" : "Guardar cobrança";
           limparErro("erro-formulario");
@@ -1672,8 +1715,15 @@
             dados.exemplo = false;
             dados.historico = pago > 0 ? [{ data: hojeISO(), valor: pago }] : [];
             estado.cobrancas.push(dados);
+            if (vendaAguardandoCobrancaId) {
+              var vendaVinculada = estado.vendas.find(function (v) {
+                return v.id === vendaAguardandoCobrancaId;
+              });
+              if (vendaVinculada) vendaVinculada.cobrancaId = dados.id;
+            }
             mostrarToast("Cobrança de " + cliente + " adicionada e salva.");
           }
+          vendaAguardandoCobrancaId = null;
           marcarAlterado();
           fecharModais();
           renderizar();
@@ -1868,10 +1918,12 @@
             return mostrarErro("erro-venda", "Confira o valor total da venda. Exemplo: 1800 ou 1800,50.");
           }
           item.quantidade -= qtd;
-          estado.vendas.push({
+          var novaVenda = {
             id: novoId(), exemplo: false, itemId: item.id, nomeBem: item.nome,
-            quantidade: qtd, valorTotal: valor, comprador: comprador, data: data
-          });
+            quantidade: qtd, valorTotal: valor, comprador: comprador, data: data,
+            cobrancaId: ""
+          };
+          estado.vendas.push(novaVenda);
           var criarCobranca = $("campo-venda-cobranca").checked;
           marcarAlterado();
           fecharModais();
@@ -1879,6 +1931,7 @@
           if (criarCobranca) {
             aplicarAba("cobrancas");
             abrirFormulario(null, {
+              vendaId: novaVenda.id,
               cliente: comprador,
               tipo: "venda",
               descricao: item.nome + (qtd > 1 ? " (" + qtd + " unidades)" : ""),
@@ -1896,6 +1949,20 @@
           if (!botao) return;
           var venda = estado.vendas.find(function (v) { return v.id === botao.getAttribute("data-id"); });
           if (!venda) return;
+          if (botao.getAttribute("data-acao-venda") === "abrir-cobranca") {
+            var cobrancaAlvo = estado.cobrancas.find(function (c) { return c.id === venda.cobrancaId; });
+            if (!cobrancaAlvo) { renderizarVendas(); return; }
+            $("busca").value = "";
+            aplicarFiltro("todas");
+            aplicarAba("cobrancas");
+            var cartao = document.querySelector('[data-cobranca-card="' + cobrancaAlvo.id + '"]');
+            if (cartao) {
+              cartao.scrollIntoView({ behavior: "smooth", block: "center" });
+              cartao.classList.add("destacada");
+              setTimeout(function () { cartao.classList.remove("destacada"); }, 3000);
+            }
+            return;
+          }
           excluindoVendaId = venda.id;
           excluindoEstoqueId = null;
           $("titulo-excluir").textContent = "Excluir esta venda?";
@@ -2145,7 +2212,8 @@
                 quantidade: Math.max(1, Math.round(v.quantidade)),
                 valorTotal: arredondar(v.valorTotal),
                 comprador: v.comprador,
-                data: v.data
+                data: v.data,
+                cobrancaId: typeof v.cobrancaId === "string" ? v.cobrancaId : ""
               };
             });
             lembreteFechado = false;
