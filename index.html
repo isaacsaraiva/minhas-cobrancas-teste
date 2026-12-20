@@ -133,6 +133,12 @@
       details.aviso-instalar[open] > summary::after,
       details.como-funciona[open] > summary::after { transform: rotate(90deg); }
       .conteudo-retratil { padding: 0 18px 18px; }
+      .btn-instalar {
+        margin-top: 12px; min-height: 52px; width: 100%; padding: 12px 16px;
+        border-radius: 11px; border: 1px solid var(--accent);
+        background: var(--accent); color: var(--on-accent);
+        font-weight: 700; font-size: 16.5px;
+      }
       .conteudo-retratil > p:first-child { margin-top: 0; }
       .aviso-prototipo p, .aviso-instalar p, .lembrete p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
       .aviso-prototipo button, .lembrete .acoes button {
@@ -380,7 +386,10 @@
       <details class="aviso-instalar" id="aviso-instalar" hidden>
         <summary>Primeiro, instale na tela de início</summary>
         <div class="conteudo-retratil">
-          <p>No iPhone: toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em <strong>“Adicionar à Tela de Início”</strong>. Depois abra pelo ícone novo. Faça isso <strong>antes</strong> de cadastrar cobranças de verdade, porque o que for digitado nesta aba do Safari não passa para o aplicativo instalado.</p>
+          <p>No iPhone (Safari): toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em <strong>“Adicionar à Tela de Início”</strong>.</p>
+          <p>No Android (Chrome): toque no menu <strong>⋮</strong> e depois em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>. Se o botão abaixo aparecer, ele faz isso direto.</p>
+          <button type="button" class="btn-instalar" id="btn-instalar" hidden>Instalar aplicativo</button>
+          <p>Depois abra pelo ícone novo. Faça isso <strong>antes</strong> de cadastrar cobranças de verdade, porque o que for digitado nesta aba do navegador não passa para o aplicativo instalado.</p>
         </div>
       </details>
 
@@ -1438,6 +1447,25 @@
         var instalado = window.matchMedia("(display-mode: standalone)").matches ||
           window.navigator.standalone === true;
         if (!instalado) $("aviso-instalar").hidden = false;
+        var promptInstalar = null;
+        window.addEventListener("beforeinstallprompt", function (evento) {
+          evento.preventDefault();
+          promptInstalar = evento;
+          $("aviso-instalar").hidden = false;
+          $("btn-instalar").hidden = false;
+        });
+        $("btn-instalar").addEventListener("click", function () {
+          if (!promptInstalar) return;
+          promptInstalar.prompt();
+          promptInstalar.userChoice.then(function () {
+            promptInstalar = null;
+            $("btn-instalar").hidden = true;
+          });
+        });
+        window.addEventListener("appinstalled", function () {
+          $("aviso-instalar").hidden = true;
+          mostrarToast("Aplicativo instalado. Abra pelo ícone na tela inicial.");
+        });
         if (navigator.storage && navigator.storage.persist) {
           navigator.storage.persist().catch(function () {});
         }
