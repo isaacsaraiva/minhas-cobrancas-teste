@@ -7,6 +7,8 @@ vendas e empréstimos.
 - Os dados cadastrados ficam salvos apenas no aparelho do usuário
   (armazenamento local do navegador); nada é enviado a servidor.
 - Esta versão traz apenas clientes fictícios de exemplo.
+- Parcelas iguais ou personalizadas, com juros simples (padrão) ou
+  compostos por parcela e cálculo automático do total.
 - Inclui exportação e importação de backup em JSON.
 
 Para instalar no iPhone: abra o endereço do GitHub Pages no Safari,

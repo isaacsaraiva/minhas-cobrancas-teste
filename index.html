@@ -210,6 +210,33 @@
       .telefone { margin: 8px 0 0; }
       .telefone a { color: var(--green); font-weight: 700; display: inline-block; padding: 6px 0; }
       .historico { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); }
+      .parcelas-resumo { margin: 10px 0 0; font-size: 15.5px; }
+      details.parcelas { margin-top: 10px; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+      details.parcelas summary { font-weight: 800; cursor: pointer; padding: 4px 0; }
+      .parcela-linha {
+        display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px;
+      }
+      .parcela-linha .estado { font-weight: 800; }
+      .parcela-linha .estado.paga { color: var(--green); }
+      .parcela-linha .estado.atrasada { color: var(--red); }
+      .parcela-linha .estado.hoje { color: var(--amber); }
+      .previa-calculo {
+        background: var(--green-soft); border: 2px solid var(--green); border-radius: 12px;
+        padding: 12px 14px; margin-bottom: 14px; font-size: 16px;
+      }
+      .previa-calculo strong { font-size: 18px; }
+      .parcelas-personalizadas { margin-bottom: 14px; }
+      .parcelas-personalizadas .titulo { font-weight: 800; margin-bottom: 8px; }
+      .parcela-campo {
+        display: grid; grid-template-columns: 86px 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px;
+      }
+      .parcela-campo label { font-weight: 700; }
+      .parcela-campo input {
+        width: 100%; min-height: 50px; padding: 10px 12px; font-size: 16px;
+        border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit;
+      }
+      @media (max-width: 480px) { .parcela-campo { grid-template-columns: 70px 1fr; } .parcela-campo input[type="date"] { grid-column: 2; } }
       .cobranca .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
       .btn {
         min-height: 52px; padding: 12px 18px; border-radius: 14px;
@@ -451,7 +478,7 @@
           </div>
           <div class="dois-campos">
             <div class="campo">
-              <label for="campo-valor">Valor total (R$) *</label>
+              <label for="campo-valor">Valor sem juros (R$) *</label>
               <input id="campo-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1500" />
             </div>
             <div class="campo">
@@ -460,9 +487,42 @@
               <div class="ajuda">Se ainda não pagou nada, deixe vazio.</div>
             </div>
           </div>
+          <div class="dois-campos">
+            <div class="campo">
+              <label for="campo-qtd-parcelas">Quantidade de parcelas</label>
+              <input id="campo-qtd-parcelas" type="number" inputmode="numeric" min="1" max="60" step="1" value="1" />
+            </div>
+            <div class="campo">
+              <label for="campo-juros">Juros por parcela (%)</label>
+              <input id="campo-juros" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 10" />
+              <div class="ajuda">Sem juros? Deixe vazio ou 0.</div>
+            </div>
+          </div>
+          <div class="dois-campos">
+            <div class="campo">
+              <label for="campo-juros-tipo">Tipo de juros</label>
+              <select id="campo-juros-tipo">
+                <option value="simples" selected>Simples</option>
+                <option value="compostos">Compostos</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="campo-modo-parcelas">Parcelas</label>
+              <select id="campo-modo-parcelas">
+                <option value="iguais" selected>iguais (dividir o total)</option>
+                <option value="personalizado">personalizadas (cada uma de um valor)</option>
+              </select>
+            </div>
+          </div>
+          <div class="previa-calculo" id="previa-calculo" aria-live="polite"></div>
+          <div class="parcelas-personalizadas" id="parcelas-personalizadas" hidden>
+            <div class="titulo">Valor e vencimento de cada parcela</div>
+            <div id="lista-parcelas-personalizadas"></div>
+          </div>
           <div class="campo">
-            <label for="campo-vencimento">Data de vencimento *</label>
+            <label for="campo-vencimento">Vencimento da 1ª parcela *</label>
             <input id="campo-vencimento" type="date" />
+            <div class="ajuda">As próximas vencem de mês em mês, no mesmo dia.</div>
           </div>
           <div class="campo">
             <label for="campo-obs">Observações (se quiser)</label>
@@ -568,13 +628,13 @@
         function exemplos() {
           return [
             { id: novoId(), exemplo: true, cliente: "Dona Maria", tipo: "emprestimo", telefone: "(85) 99999-0101", descricao: "", valorTotal: 1500, valorPago: 500, vencimento: dataRelativa(-6), observacoes: "Paga em partes, geralmente no começo do mês.", historico: [{ data: dataRelativa(-16), valor: 500 }] },
-            { id: novoId(), exemplo: true, cliente: "Seu José", tipo: "venda", telefone: "(85) 99999-0102", descricao: "Geladeira", valorTotal: 2400, valorPago: 1200, vencimento: dataRelativa(-2), observacoes: "", historico: [{ data: dataRelativa(-32), valor: 600 }, { data: dataRelativa(-12), valor: 600 }] },
+            { id: novoId(), exemplo: true, cliente: "Seu José", tipo: "venda", telefone: "(85) 99999-0102", descricao: "Geladeira", valorBase: 2400, jurosPercentual: 0, jurosTipo: "simples", modoParcelas: "iguais", parcelas: [{ numero: 1, valor: 600, vencimento: dataRelativa(-62) }, { numero: 2, valor: 600, vencimento: dataRelativa(-32) }, { numero: 3, valor: 600, vencimento: dataRelativa(-2) }, { numero: 4, valor: 600, vencimento: dataRelativa(28) }], valorTotal: 2400, valorPago: 1200, vencimento: dataRelativa(-62), observacoes: "", historico: [{ data: dataRelativa(-62), valor: 600 }, { data: dataRelativa(-32), valor: 600 }] },
             { id: novoId(), exemplo: true, cliente: "Lúcia", tipo: "emprestimo", telefone: "", descricao: "", valorTotal: 2000, valorPago: 0, vencimento: dataRelativa(-20), observacoes: "Prometeu acertar quando receber o salário.", historico: [] },
             { id: novoId(), exemplo: true, cliente: "Ana Paula", tipo: "emprestimo", telefone: "(85) 99999-0103", descricao: "", valorTotal: 800, valorPago: 0, vencimento: dataRelativa(0), observacoes: "", historico: [] },
             { id: novoId(), exemplo: true, cliente: "Carlos", tipo: "venda", telefone: "(85) 99999-0104", descricao: "Celular", valorTotal: 1100, valorPago: 300, vencimento: dataRelativa(0), observacoes: "Restante combinado para hoje.", historico: [{ data: dataRelativa(-10), valor: 300 }] },
             { id: novoId(), exemplo: true, cliente: "Marcos", tipo: "emprestimo", telefone: "", descricao: "", valorTotal: 450, valorPago: 0, vencimento: dataRelativa(1), observacoes: "", historico: [] },
             { id: novoId(), exemplo: true, cliente: "Fernanda", tipo: "venda", telefone: "(85) 99999-0105", descricao: "Roupas", valorTotal: 650, valorPago: 0, vencimento: dataRelativa(4), observacoes: "", historico: [] },
-            { id: novoId(), exemplo: true, cliente: "Roberto", tipo: "emprestimo", telefone: "(85) 99999-0106", descricao: "", valorTotal: 3000, valorPago: 1000, vencimento: dataRelativa(10), observacoes: "Primeira parte já paga.", historico: [{ data: dataRelativa(-20), valor: 1000 }] },
+            { id: novoId(), exemplo: true, cliente: "Roberto", tipo: "emprestimo", telefone: "(85) 99999-0106", descricao: "", valorBase: 3000, jurosPercentual: 10, jurosTipo: "simples", modoParcelas: "iguais", parcelas: [{ numero: 1, valor: 1300, vencimento: dataRelativa(-20) }, { numero: 2, valor: 1300, vencimento: dataRelativa(10) }, { numero: 3, valor: 1300, vencimento: dataRelativa(40) }], valorTotal: 3900, valorPago: 1300, vencimento: dataRelativa(-20), observacoes: "Empréstimo com juros simples de 10% por parcela; primeira parcela já paga.", historico: [{ data: dataRelativa(-20), valor: 1300 }] },
             { id: novoId(), exemplo: true, cliente: "Juliana", tipo: "venda", telefone: "", descricao: "Fogão", valorTotal: 900, valorPago: 900, vencimento: dataRelativa(-15), observacoes: "", historico: [{ data: dataRelativa(-15), valor: 900 }] }
           ];
         }
@@ -618,21 +678,90 @@
         var lembreteFechado = false;
 
         function saldo(c) { return arredondar(c.valorTotal - c.valorPago); }
+        function valorBaseDe(c) {
+          return typeof c.valorBase === "number" && isFinite(c.valorBase) ? c.valorBase : c.valorTotal;
+        }
+        function somarMeses(iso, meses) {
+          var p = iso.split("-");
+          var ano = +p[0], mes = +p[1] - 1 + meses, dia = +p[2];
+          ano += Math.floor(mes / 12);
+          mes = ((mes % 12) + 12) % 12;
+          var ultimoDia = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+          return paraISO(ano, mes + 1, Math.min(dia, ultimoDia));
+        }
+        function calcularTotalComJuros(principal, taxaPercentual, tipo, qtdParcelas) {
+          var i = (taxaPercentual || 0) / 100;
+          var total = tipo === "compostos"
+            ? principal * Math.pow(1 + i, qtdParcelas)
+            : principal * (1 + i * qtdParcelas);
+          return arredondar(total);
+        }
+        function dividirEmParcelas(total, qtdParcelas, primeiroVencimento) {
+          var base = arredondar(total / qtdParcelas);
+          var parcelas = [];
+          for (var n = 1; n <= qtdParcelas; n++) {
+            var valor = n < qtdParcelas ? base : arredondar(total - base * (qtdParcelas - 1));
+            parcelas.push({ numero: n, valor: valor, vencimento: somarMeses(primeiroVencimento, n - 1) });
+          }
+          return parcelas;
+        }
+        function parcelasDe(c) {
+          if (Array.isArray(c.parcelas) && c.parcelas.length &&
+              c.parcelas.every(function (p) {
+                return p && typeof p.valor === "number" && isFinite(p.valor) && p.valor > 0 &&
+                  typeof p.vencimento === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.vencimento);
+              })) {
+            return c.parcelas.map(function (p, idx) {
+              return { numero: idx + 1, valor: arredondar(p.valor), vencimento: p.vencimento };
+            });
+          }
+          return [{ numero: 1, valor: c.valorTotal, vencimento: c.vencimento }];
+        }
+        function analisarParcelas(c) {
+          var restantePago = c.valorPago;
+          var analise = {
+            parcelas: [], proxima: null, qtdPagas: 0,
+            vencidoAberto: 0, venceHojeAberto: 0
+          };
+          parcelasDe(c).forEach(function (p) {
+            var pagoNaParcela = Math.min(p.valor, Math.max(restantePago, 0));
+            restantePago = arredondar(restantePago - pagoNaParcela);
+            var falta = arredondar(p.valor - pagoNaParcela);
+            var dias = diferencaDias(p.vencimento);
+            var estadoParcela = falta <= 0 ? "paga" : dias < 0 ? "atrasada" : dias === 0 ? "hoje" : "a-vencer";
+            var item = {
+              numero: p.numero, valor: p.valor, vencimento: p.vencimento,
+              pago: arredondar(pagoNaParcela), falta: falta, estado: estadoParcela
+            };
+            analise.parcelas.push(item);
+            if (falta <= 0) analise.qtdPagas++;
+            else {
+              if (!analise.proxima) analise.proxima = item;
+              if (dias < 0) analise.vencidoAberto = arredondar(analise.vencidoAberto + falta);
+              if (dias === 0) analise.venceHojeAberto = arredondar(analise.venceHojeAberto + falta);
+            }
+          });
+          return analise;
+        }
         function situacao(c) {
           if (saldo(c) <= 0) return "paga";
-          var dias = diferencaDias(c.vencimento);
+          var proxima = analisarParcelas(c).proxima;
+          var dias = diferencaDias(proxima ? proxima.vencimento : c.vencimento);
           if (dias < 0) return "atrasada";
           if (dias === 0) return "hoje";
           return "a-vencer";
         }
         function textoSituacao(c) {
           var s = situacao(c);
-          var dias = diferencaDias(c.vencimento);
           if (s === "paga") return "Paga";
-          if (s === "atrasada") return dias === -1 ? "Atrasada há 1 dia" : "Atrasada há " + (-dias) + " dias";
-          if (s === "hoje") return "Vence hoje";
-          if (dias === 1) return "Vence amanhã";
-          return "Vence em " + dias + " dias";
+          var analise = analisarParcelas(c);
+          var proxima = analise.proxima;
+          var dias = diferencaDias(proxima ? proxima.vencimento : c.vencimento);
+          var prefixo = analise.parcelas.length > 1 && proxima ? "Parcela " + proxima.numero + ": " : "";
+          if (s === "atrasada") return prefixo + (dias === -1 ? "atrasada há 1 dia" : "atrasada há " + (-dias) + " dias");
+          if (s === "hoje") return prefixo + "vence hoje";
+          if (dias === 1) return prefixo + "vence amanhã";
+          return prefixo + "vence em " + dias + " dias";
         }
         function marcarAlterado() {
           atualizarFlagExemplo();
@@ -659,8 +788,9 @@
             if (s === "paga") { qtdPagas++; return; }
             qtdPendentes++;
             totalReceber += saldo(c);
-            if (s === "atrasada") { qtdAtrasadas++; totalAtrasado += saldo(c); }
-            if (s === "hoje") { qtdHoje++; totalHoje += saldo(c); }
+            var analiseResumo = analisarParcelas(c);
+            if (analiseResumo.vencidoAberto > 0) { qtdAtrasadas++; totalAtrasado += analiseResumo.vencidoAberto; }
+            if (analiseResumo.venceHojeAberto > 0) { qtdHoje++; totalHoje += analiseResumo.venceHojeAberto; }
           });
 
           $("resumo-total").textContent = reais(totalReceber);
@@ -702,7 +832,10 @@
             var pa = situacao(a) === "paga" ? 1 : 0;
             var pb = situacao(b) === "paga" ? 1 : 0;
             if (pa !== pb) return pa - pb;
-            return a.vencimento < b.vencimento ? -1 : a.vencimento > b.vencimento ? 1 : 0;
+            var pa2 = analisarParcelas(a).proxima, pb2 = analisarParcelas(b).proxima;
+            var va = pa2 ? pa2.vencimento : a.vencimento;
+            var vb = pb2 ? pb2.vencimento : b.vencimento;
+            return va < vb ? -1 : va > vb ? 1 : 0;
           });
 
           var titulos = {
@@ -734,12 +867,48 @@
             html += '<div class="cabeca"><div><h3>' + escapar(c.cliente) + '</h3>';
             html += '<p class="tipo-desc">' + tipoTexto + desc + "</p></div>";
             html += '<span class="selo ' + s + '">' + textoSituacao(c) + "</span></div>";
-            html += '<p class="vencimento">Vencimento: <strong>' + formatarData(c.vencimento) + "</strong></p>";
+            var analise = analisarParcelas(c);
+            var qtdParcelas = analise.parcelas.length;
+            if (s === "paga") {
+              html += '<p class="vencimento">Todas as parcelas pagas.</p>';
+            } else if (qtdParcelas > 1 && analise.proxima) {
+              html += '<p class="vencimento">Próxima parcela (' + analise.proxima.numero + " de " + qtdParcelas +
+                "): <strong>" + reais(analise.proxima.falta) + "</strong> até <strong>" +
+                formatarData(analise.proxima.vencimento) + "</strong></p>";
+            } else {
+              html += '<p class="vencimento">Vencimento: <strong>' + formatarData(c.vencimento) + "</strong></p>";
+            }
             html += '<div class="valores">';
-            html += '<div><div class="rotulo">Valor total</div><div class="numero">' + reais(c.valorTotal) + "</div></div>";
+            html += '<div><div class="rotulo">Total com juros</div><div class="numero">' + reais(c.valorTotal) + "</div></div>";
             html += '<div><div class="rotulo">Já pagou</div><div class="numero">' + reais(c.valorPago) + "</div></div>";
             html += '<div class="falta"><div class="rotulo">Falta receber</div><div class="numero">' + reais(saldo(c)) + "</div></div>";
             html += "</div>";
+            if (qtdParcelas > 1 || (c.jurosPercentual || 0) > 0) {
+              var jurosValor = arredondar(c.valorTotal - valorBaseDe(c));
+              var textoJuros = (c.jurosPercentual || 0) > 0
+                ? "Valor sem juros " + reais(valorBaseDe(c)) + " + juros " +
+                  (c.jurosTipo === "compostos" ? "compostos" : "simples") + " de " +
+                  String(c.jurosPercentual).replace(".", ",") + "% por parcela (" + reais(jurosValor) + "). "
+                : "";
+              var textoParcelas = c.modoParcelas === "personalizado"
+                ? qtdParcelas + " parcelas personalizadas, " + analise.qtdPagas + " já pagas."
+                : qtdParcelas + " parcelas de " + reais(analise.parcelas[0].valor) +
+                  (analise.parcelas[qtdParcelas - 1].valor !== analise.parcelas[0].valor
+                    ? " (última de " + reais(analise.parcelas[qtdParcelas - 1].valor) + ")" : "") +
+                  ", " + analise.qtdPagas + " já pagas.";
+              html += '<p class="parcelas-resumo">' + textoJuros + textoParcelas + "</p>";
+              html += '<details class="parcelas"><summary>Ver as parcelas</summary>';
+              analise.parcelas.forEach(function (p) {
+                var rotuloEstado = p.estado === "paga" ? "Paga"
+                  : p.estado === "atrasada" ? "Atrasada"
+                  : p.estado === "hoje" ? "Vence hoje" : "A vencer";
+                if (p.pago > 0 && p.falta > 0) rotuloEstado += " · faltam " + reais(p.falta);
+                html += '<div class="parcela-linha"><span>Parcela ' + p.numero + " · " +
+                  formatarData(p.vencimento) + "</span><span><strong>" + reais(p.valor) +
+                  '</strong> · <span class="estado ' + p.estado + '">' + rotuloEstado + "</span></span></div>";
+              });
+              html += "</details>";
+            }
             if (c.telefone) {
               var foneLimpo = c.telefone.replace(/[^\d+]/g, "");
               html += '<p class="telefone">Telefone: <a href="tel:' + escapar(foneLimpo) + '">' + escapar(c.telefone) + "</a></p>";
@@ -810,36 +979,165 @@
           $("campo-tipo").value = cobranca ? cobranca.tipo : "emprestimo";
           $("campo-telefone").value = cobranca ? (cobranca.telefone || "") : "";
           $("campo-descricao").value = cobranca ? (cobranca.descricao || "") : "";
-          $("campo-valor").value = cobranca ? String(cobranca.valorTotal).replace(".", ",") : "";
+          $("campo-valor").value = cobranca ? String(valorBaseDe(cobranca)).replace(".", ",") : "";
           $("campo-pago").value = cobranca && cobranca.valorPago ? String(cobranca.valorPago).replace(".", ",") : "";
-          $("campo-vencimento").value = cobranca ? cobranca.vencimento : hojeISO();
+          var parcelasAtuais = cobranca ? parcelasDe(cobranca) : [];
+          $("campo-qtd-parcelas").value = cobranca ? parcelasAtuais.length : 1;
+          $("campo-juros").value = cobranca && cobranca.jurosPercentual
+            ? String(cobranca.jurosPercentual).replace(".", ",") : "";
+          $("campo-juros-tipo").value = cobranca && cobranca.jurosTipo === "compostos" ? "compostos" : "simples";
+          $("campo-modo-parcelas").value = cobranca && cobranca.modoParcelas === "personalizado" ? "personalizado" : "iguais";
+          $("campo-vencimento").value = cobranca ? parcelasAtuais[0].vencimento : hojeISO();
           $("campo-obs").value = cobranca ? (cobranca.observacoes || "") : "";
+          $("lista-parcelas-personalizadas").innerHTML = "";
+          if (cobranca && cobranca.modoParcelas === "personalizado") {
+            montarParcelasPersonalizadas(parcelasAtuais);
+          }
+          atualizarPreviaParcelas();
           abrirModal("modal-formulario");
           $("campo-cliente").focus();
         }
 
+        function lerQtdParcelas() {
+          var qtd = parseInt($("campo-qtd-parcelas").value, 10);
+          if (!isFinite(qtd)) return NaN;
+          return qtd;
+        }
+        function lerJuros() {
+          var texto = $("campo-juros").value.trim();
+          if (!texto) return 0;
+          return lerDinheiro(texto);
+        }
+        function montarParcelasPersonalizadas(parcelas) {
+          $("lista-parcelas-personalizadas").innerHTML = parcelas.map(function (p) {
+            return '<div class="parcela-campo">' +
+              '<label for="parcela-valor-' + p.numero + '">Parcela ' + p.numero + "</label>" +
+              '<input id="parcela-valor-' + p.numero + '" class="parcela-valor" type="text" inputmode="decimal" autocomplete="off" value="' +
+                String(p.valor).replace(".", ",") + '" aria-label="Valor da parcela ' + p.numero + ' em reais" />' +
+              '<input class="parcela-data" type="date" value="' + p.vencimento +
+                '" aria-label="Vencimento da parcela ' + p.numero + '" />' +
+              "</div>";
+          }).join("");
+        }
+        function lerParcelasPersonalizadas() {
+          var valores = document.querySelectorAll("#lista-parcelas-personalizadas .parcela-valor");
+          var datas = document.querySelectorAll("#lista-parcelas-personalizadas .parcela-data");
+          var parcelas = [];
+          for (var i = 0; i < valores.length; i++) {
+            parcelas.push({
+              numero: i + 1,
+              valor: lerDinheiro(valores[i].value),
+              vencimento: datas[i] ? datas[i].value : ""
+            });
+          }
+          return parcelas;
+        }
+        function calcularParcelasDoFormulario() {
+          var principal = lerDinheiro($("campo-valor").value);
+          var qtd = lerQtdParcelas();
+          var juros = lerJuros();
+          var tipo = $("campo-juros-tipo").value;
+          var modo = $("campo-modo-parcelas").value;
+          var primeiro = $("campo-vencimento").value || hojeISO();
+          if (principal === null || isNaN(principal) || principal <= 0 ||
+              isNaN(qtd) || qtd < 1 || qtd > 60 || isNaN(juros) || juros < 0) {
+            return null;
+          }
+          var totalCalculado = calcularTotalComJuros(principal, juros, tipo, qtd);
+          var iguais = dividirEmParcelas(totalCalculado, qtd, primeiro);
+          if (modo !== "personalizado") {
+            return { principal: principal, juros: juros, tipo: tipo, modo: modo, qtd: qtd,
+                     total: totalCalculado, parcelas: iguais };
+          }
+          var atuais = lerParcelasPersonalizadas();
+          if (atuais.length !== qtd) {
+            var novas = [];
+            for (var i = 0; i < qtd; i++) {
+              novas.push(atuais[i] && atuais[i].valor > 0 && atuais[i].vencimento
+                ? atuais[i] : iguais[i]);
+            }
+            montarParcelasPersonalizadas(novas);
+            atuais = novas;
+          }
+          var total = arredondar(atuais.reduce(function (soma, p) {
+            return soma + (p.valor > 0 ? p.valor : 0);
+          }, 0));
+          return { principal: principal, juros: juros, tipo: tipo, modo: modo, qtd: qtd,
+                   total: total, totalCalculado: totalCalculado, parcelas: atuais };
+        }
+        function atualizarPreviaParcelas() {
+          var modo = $("campo-modo-parcelas").value;
+          $("parcelas-personalizadas").hidden = modo !== "personalizado";
+          var calc = calcularParcelasDoFormulario();
+          var previa = $("previa-calculo");
+          if (!calc) {
+            previa.innerHTML = "Preencha o valor sem juros, a quantidade de parcelas e os juros para ver o cálculo aqui.";
+            return;
+          }
+          var jurosValor = arredondar(calc.total - calc.principal);
+          if (calc.modo === "personalizado") {
+            previa.innerHTML = "Total das parcelas personalizadas: <strong>" + reais(calc.total) + "</strong>" +
+              " (valor sem juros " + reais(calc.principal) +
+              (jurosValor !== 0 ? ", diferença de " + reais(jurosValor) : "") + "). " +
+              "Confira o valor e a data de cada parcela abaixo.";
+          } else if (calc.qtd === 1) {
+            previa.innerHTML = "Total a receber: <strong>" + reais(calc.total) + "</strong>" +
+              (calc.juros > 0
+                ? " (" + reais(calc.principal) + " + juros " + calc.tipo + " de " +
+                  String(calc.juros).replace(".", ",") + "% = " + reais(jurosValor) + " de juros)."
+                : ", sem juros.");
+          } else {
+            var primeira = calc.parcelas[0].valor;
+            var ultima = calc.parcelas[calc.qtd - 1].valor;
+            previa.innerHTML = "Total a receber: <strong>" + reais(calc.total) + "</strong> em " +
+              calc.qtd + " parcelas de <strong>" + reais(primeira) + "</strong>" +
+              (ultima !== primeira ? " (última de " + reais(ultima) + ")" : "") + ".<br>" +
+              reais(calc.principal) + " sem juros" +
+              (calc.juros > 0
+                ? " + " + reais(jurosValor) + " de juros " + calc.tipo + " de " +
+                  String(calc.juros).replace(".", ",") + "% por parcela."
+                : ", sem juros.");
+          }
+        }
+        ["campo-valor", "campo-qtd-parcelas", "campo-juros", "campo-juros-tipo",
+         "campo-modo-parcelas", "campo-vencimento"].forEach(function (id) {
+          $(id).addEventListener("input", atualizarPreviaParcelas);
+          $(id).addEventListener("change", atualizarPreviaParcelas);
+        });
+        $("lista-parcelas-personalizadas").addEventListener("input", atualizarPreviaParcelas);
+
         $("formulario").addEventListener("submit", function (evento) {
           evento.preventDefault();
           var cliente = $("campo-cliente").value.trim();
-          var valor = lerDinheiro($("campo-valor").value);
           var pagoTexto = $("campo-pago").value.trim();
           var pago = pagoTexto ? lerDinheiro(pagoTexto) : 0;
           var vencimento = $("campo-vencimento").value;
+          var calc = calcularParcelasDoFormulario();
 
           if (!cliente) return mostrarErro("erro-formulario", "Falta o nome do cliente.");
-          if (valor === null || isNaN(valor) || valor <= 0) return mostrarErro("erro-formulario", "Confira o valor total. Exemplo: 1500 ou 1500,50.");
+          if (!calc) return mostrarErro("erro-formulario", "Confira o valor sem juros, a quantidade de parcelas (de 1 a 60) e os juros. Exemplo: valor 1500, 3 parcelas, juros 10.");
           if (isNaN(pago)) return mostrarErro("erro-formulario", "Confira o valor que já foi pago. Exemplo: 500.");
-          if (pago > valor) return mostrarErro("erro-formulario", "O valor já pago não pode ser maior que o valor total.");
-          if (!vencimento) return mostrarErro("erro-formulario", "Falta a data de vencimento.");
+          if (!vencimento) return mostrarErro("erro-formulario", "Falta o vencimento da 1ª parcela.");
+          if (calc.modo === "personalizado" && calc.parcelas.some(function (p) {
+            return !(p.valor > 0) || !p.vencimento;
+          })) {
+            return mostrarErro("erro-formulario", "Confira o valor e a data de cada parcela personalizada.");
+          }
+          if (pago > calc.total) return mostrarErro("erro-formulario", "O valor já pago não pode ser maior que o total com juros (" + reais(calc.total) + ").");
 
           var dados = {
             cliente: cliente,
             tipo: $("campo-tipo").value,
             telefone: $("campo-telefone").value.trim(),
             descricao: $("campo-descricao").value.trim(),
-            valorTotal: valor,
+            valorBase: calc.principal,
+            jurosPercentual: calc.juros,
+            jurosTipo: calc.tipo,
+            modoParcelas: calc.modo,
+            parcelas: calc.parcelas,
+            valorTotal: calc.total,
             valorPago: pago,
-            vencimento: vencimento,
+            vencimento: calc.parcelas[0].vencimento,
             observacoes: $("campo-obs").value.trim()
           };
 
@@ -973,7 +1271,7 @@
           atualizarFlagExemplo();
           var copia = {
             aplicativo: "minhas-cobrancas",
-            versao: 1,
+            versao: 2,
             exportadoEm: new Date().toISOString(),
             exemplo: estado.exemplo,
             cobrancas: estado.cobrancas
@@ -1017,6 +1315,18 @@
             );
             if (!ok) return;
             estado.cobrancas = dados.cobrancas.map(function (c) {
+              var parcelasImportadas = Array.isArray(c.parcelas) && c.parcelas.length &&
+                c.parcelas.every(function (p) {
+                  return p && typeof p.valor === "number" && isFinite(p.valor) && p.valor > 0 &&
+                    typeof p.vencimento === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.vencimento);
+                })
+                ? c.parcelas.map(function (p, idx) {
+                    return { numero: idx + 1, valor: arredondar(p.valor), vencimento: p.vencimento };
+                  })
+                : null;
+              var totalImportado = parcelasImportadas
+                ? arredondar(parcelasImportadas.reduce(function (soma, p) { return soma + p.valor; }, 0))
+                : arredondar(c.valorTotal);
               return {
                 id: typeof c.id === "string" && c.id ? c.id : novoId(),
                 exemplo: !!c.exemplo,
@@ -1024,9 +1334,16 @@
                 tipo: c.tipo === "venda" ? "venda" : "emprestimo",
                 telefone: typeof c.telefone === "string" ? c.telefone : "",
                 descricao: typeof c.descricao === "string" ? c.descricao : "",
-                valorTotal: arredondar(c.valorTotal),
-                valorPago: arredondar(Math.min(c.valorPago, c.valorTotal)),
-                vencimento: c.vencimento,
+                valorBase: typeof c.valorBase === "number" && isFinite(c.valorBase) && c.valorBase > 0
+                  ? arredondar(c.valorBase) : totalImportado,
+                jurosPercentual: typeof c.jurosPercentual === "number" && isFinite(c.jurosPercentual) && c.jurosPercentual >= 0
+                  ? c.jurosPercentual : 0,
+                jurosTipo: c.jurosTipo === "compostos" ? "compostos" : "simples",
+                modoParcelas: c.modoParcelas === "personalizado" ? "personalizado" : "iguais",
+                parcelas: parcelasImportadas || [{ numero: 1, valor: totalImportado, vencimento: c.vencimento }],
+                valorTotal: totalImportado,
+                valorPago: arredondar(Math.min(c.valorPago, totalImportado)),
+                vencimento: parcelasImportadas ? parcelasImportadas[0].vencimento : c.vencimento,
                 observacoes: typeof c.observacoes === "string" ? c.observacoes : "",
                 historico: Array.isArray(c.historico) ? c.historico.filter(function (h) {
                   return h && typeof h.valor === "number" && typeof h.data === "string";
