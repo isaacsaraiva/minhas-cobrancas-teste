@@ -203,9 +203,9 @@
         background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
       }
       .resumo-estoque {
-        display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px;
       }
-      @media (max-width: 560px) { .resumo-estoque { grid-template-columns: 1fr 1fr; } }
+      @media (max-width: 760px) { .resumo-estoque { grid-template-columns: 1fr 1fr; } }
       .item-estoque {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
@@ -227,6 +227,20 @@
       }
       .controle-qtd .qtd small { display: block; font-size: 12px; font-weight: 650; color: var(--muted); }
       .item-estoque .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .btn-vender {
+        background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+        flex: 1 1 150px;
+      }
+      .btn-vender:disabled { opacity: 0.4; }
+      .venda {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
+      }
+      .venda .cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+      .venda h3 { margin: 0; font-size: 17.5px; font-weight: 720; letter-spacing: -0.015em; }
+      .venda .detalhe-venda { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+      .venda .valor-venda { font-size: 18px; font-weight: 760; white-space: nowrap; color: var(--accent); }
+      .venda .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
       h2.titulo-lista { font-size: 20px; font-weight: 750; letter-spacing: -0.015em; margin: 26px 0 2px; }
       .subtitulo-lista { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; }
@@ -560,6 +574,11 @@
             <div class="valor" id="estoque-qtd-bens">—</div>
             <div class="detalhe" id="estoque-qtd-detalhe"></div>
           </div>
+          <div class="cartao-resumo recebido">
+            <div class="rotulo">Valor apurado</div>
+            <div class="valor" id="estoque-apurado">—</div>
+            <div class="detalhe" id="estoque-apurado-detalhe"></div>
+          </div>
           <div class="cartao-resumo atrasado">
             <div class="rotulo">Sem estoque</div>
             <div class="valor" id="estoque-sem">—</div>
@@ -575,6 +594,10 @@
         <h2 class="titulo-lista" id="titulo-estoque">Estoque</h2>
         <p class="subtitulo-lista" id="subtitulo-estoque"></p>
         <section class="lista" id="lista-estoque" aria-live="polite"></section>
+
+        <h2 class="titulo-lista" id="titulo-vendas">Vendas realizadas</h2>
+        <p class="subtitulo-lista" id="subtitulo-vendas"></p>
+        <section class="lista" id="lista-vendas" aria-live="polite"></section>
       </section>
 
       <details class="como-funciona">
@@ -754,6 +777,53 @@
       </div>
     </div>
 
+    <!-- Vender bem do estoque -->
+    <div class="fundo-modal" id="modal-venda" role="dialog" aria-modal="true" aria-labelledby="titulo-venda">
+      <div class="modal">
+        <h2 id="titulo-venda">Vender bem do estoque</h2>
+        <p class="explicacao" id="explicacao-venda"></p>
+        <div class="erro" id="erro-venda"></div>
+        <form id="formulario-venda" novalidate>
+          <div class="campo">
+            <label for="campo-venda-comprador">Quem comprou? *</label>
+            <input id="campo-venda-comprador" type="text" autocomplete="off" placeholder="Ex.: Dona Maria" />
+          </div>
+          <div class="dois-campos">
+            <div class="campo">
+              <label for="campo-venda-qtd">Quantidade vendida</label>
+              <input id="campo-venda-qtd" type="number" inputmode="numeric" min="1" step="1" value="1" />
+              <div class="ajuda" id="ajuda-venda-qtd"></div>
+            </div>
+            <div class="campo">
+              <label for="campo-venda-valor">Valor total da venda (R$) *</label>
+              <input id="campo-venda-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1800" />
+              <div class="ajuda">Já vem preenchido pelo valor do estoque; pode mudar.</div>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="campo-venda-data">Data da venda</label>
+            <input id="campo-venda-data" type="date" />
+          </div>
+          <div class="campo">
+            <div class="campo-interruptor">
+              <div>
+                <div class="rotulo">Criar cobrança para o comprador</div>
+                <div class="ajuda">Abre a cobrança já preenchida com comprador, bem e valor. Você só confere parcelas, juros e vencimento. Desligue se ele pagou tudo à vista.</div>
+              </div>
+              <label class="interruptor">
+                <input type="checkbox" id="campo-venda-cobranca" checked aria-label="Criar cobrança para o comprador" />
+                <span class="trilho"></span>
+              </label>
+            </div>
+          </div>
+          <div class="botoes">
+            <button type="submit" class="btn-confirmar" id="btn-confirmar-venda">Confirmar a venda</button>
+            <button type="button" class="btn-cancelar" data-fechar>Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Registrar pagamento -->
     <div class="fundo-modal" id="modal-pagamento" role="dialog" aria-modal="true" aria-labelledby="titulo-pagamento">
       <div class="modal">
@@ -858,6 +928,11 @@
           ];
         }
 
+        function exemplosVendas() {
+          return [
+            { id: novoId(), exemplo: true, itemId: "", nomeBem: "Celular", quantidade: 1, valorTotal: 900, comprador: "Carlos", data: dataRelativa(-10) }
+          ];
+        }
         function exemplosEstoque() {
           return [
             { id: novoId(), exemplo: true, nome: "Geladeira frost free", quantidade: 2, valorUnitario: 1800, observacoes: "Guardadas no depósito." },
@@ -868,7 +943,7 @@
 
         /* ---------- estado: guardado só neste aparelho ---------- */
         var CHAVE = "minhas-cobrancas-pwa-v1";
-        var estado = { versao: 1, salvoEm: null, exemplo: true, cobrancas: [], estoque: [], ultimoBackupEm: null, lembrarBackupEm: null, lembretesCalendario: true, lembretesSequencia: 0 };
+        var estado = { versao: 1, salvoEm: null, exemplo: true, cobrancas: [], estoque: [], vendas: [], ultimoBackupEm: null, lembrarBackupEm: null, lembretesCalendario: true, lembretesSequencia: 0 };
         var tinhaDados = false;
         try {
           var guardado = window.localStorage.getItem(CHAVE);
@@ -880,9 +955,11 @@
         if (!tinhaDados) {
           estado.cobrancas = exemplos();
           estado.estoque = exemplosEstoque();
+          estado.vendas = exemplosVendas();
           estado.exemplo = true;
         }
         if (!Array.isArray(estado.estoque)) estado.estoque = [];
+        if (!Array.isArray(estado.vendas)) estado.vendas = [];
 
         function persistir() {
           estado.salvoEm = new Date().toISOString();
@@ -905,6 +982,9 @@
         var editandoId = null;
         var editandoEstoqueId = null;
         var excluindoEstoqueId = null;
+        var vendendoId = null;
+        var excluindoVendaId = null;
+        var vendaValorEditado = false;
         var pagandoId = null;
         var excluindoId = null;
         var lembreteFechado = false;
@@ -1001,7 +1081,8 @@
         }
         function atualizarFlagExemplo() {
           estado.exemplo = estado.cobrancas.some(function (c) { return c.exemplo; }) ||
-            (estado.estoque || []).some(function (i) { return i.exemplo; });
+            (estado.estoque || []).some(function (i) { return i.exemplo; }) ||
+            (estado.vendas || []).some(function (v) { return v.exemplo; });
         }
 
         /* ---------- tela ---------- */
@@ -1015,7 +1096,8 @@
         }
         function atualizarAvisoBackup() {
           var temDadosReais = estado.cobrancas.some(function (c) { return !c.exemplo; }) ||
-            (estado.estoque || []).some(function (i) { return !i.exemplo; });
+            (estado.estoque || []).some(function (i) { return !i.exemplo; }) ||
+            (estado.vendas || []).some(function (v) { return !v.exemplo; });
           var dias = diasDesde(estado.ultimoBackupEm);
           var adiado = estado.lembrarBackupEm && diferencaDias(estado.lembrarBackupEm) > 0;
           var deveAvisar = temDadosReais && !adiado && (dias === null || dias > 30);
@@ -1100,7 +1182,36 @@
           mostrarToast("Lembretes gerados. Abra o arquivo e confirme no Calendário.");
         }
 
+        function renderizarVendas() {
+          var vendas = (estado.vendas || []).slice().sort(function (a, b) {
+            return a.data < b.data ? 1 : a.data > b.data ? -1 : 0;
+          });
+          var apurado = vendas.reduce(function (soma, v) { return soma + v.valorTotal; }, 0);
+          $("estoque-apurado").textContent = reais(apurado);
+          $("estoque-apurado-detalhe").textContent = vendas.length
+            ? plural(vendas.length, "venda realizada", "vendas realizadas") : "Nenhuma venda ainda";
+          $("subtitulo-vendas").textContent = vendas.length
+            ? "Valor apurado total: " + reais(apurado) + " em " +
+              plural(vendas.length, "venda", "vendas") + "."
+            : "";
+          var lista = $("lista-vendas");
+          if (!vendas.length) {
+            lista.innerHTML = '<div class="vazio"><strong>Nenhuma venda ainda</strong>' +
+              "Quando vender um bem, toque em “Vender” no cartão dele. A venda aparece aqui com o valor e quem comprou.</div>";
+            return;
+          }
+          lista.innerHTML = vendas.map(function (v) {
+            return '<article class="venda"><div class="cabeca"><div><h3>' + escapar(v.nomeBem) + "</h3>" +
+              '<p class="detalhe-venda">' + plural(v.quantidade, "unidade", "unidades") +
+              " para <strong>" + escapar(v.comprador) + "</strong> em " + formatarData(v.data) + "</p></div>" +
+              '<span class="valor-venda">' + reais(v.valorTotal) + "</span></div>" +
+              '<div class="botoes"><button type="button" class="btn btn-excluir" data-acao-venda="excluir" data-id="' +
+              v.id + '">Excluir venda</button></div></article>';
+          }).join("");
+        }
+
         function renderizarEstoque() {
+          renderizarVendas();
           var itens = estado.estoque || [];
           var totalUnidades = 0, totalValor = 0, semEstoque = 0;
           itens.forEach(function (i) {
@@ -1152,6 +1263,8 @@
               '<button type="button" data-acao-estoque="aumentar" data-id="' + i.id +
               '" aria-label="Aumentar a quantidade de ' + escapar(i.nome) + '">+</button></div>';
             html += '<div class="botoes">' +
+              '<button type="button" class="btn btn-vender" data-acao-estoque="vender" data-id="' + i.id + '"' +
+              (i.quantidade === 0 ? " disabled" : "") + ">Vender</button>" +
               '<button type="button" class="btn" data-acao-estoque="editar" data-id="' + i.id + '">Editar</button>' +
               '<button type="button" class="btn btn-excluir" data-acao-estoque="excluir" data-id="' + i.id + '">Excluir</button>' +
               "</div></article>";
@@ -1376,16 +1489,17 @@
         function limparErro(id) { $(id).classList.remove("visivel"); }
 
         /* ---------- adicionar / editar ---------- */
-        function abrirFormulario(cobranca) {
+        function abrirFormulario(cobranca, prefill) {
           editandoId = cobranca ? cobranca.id : null;
-          $("titulo-formulario").textContent = cobranca ? "Editar cobrança" : "Nova cobrança";
+          $("titulo-formulario").textContent = cobranca ? "Editar cobrança" : prefill ? "Cobrança da venda" : "Nova cobrança";
           $("btn-confirmar-formulario").textContent = cobranca ? "Guardar as mudanças" : "Guardar cobrança";
           limparErro("erro-formulario");
-          $("campo-cliente").value = cobranca ? cobranca.cliente : "";
-          $("campo-tipo").value = cobranca ? cobranca.tipo : "emprestimo";
+          $("campo-cliente").value = cobranca ? cobranca.cliente : (prefill && prefill.cliente) || "";
+          $("campo-tipo").value = cobranca ? cobranca.tipo : (prefill && prefill.tipo) || "emprestimo";
           $("campo-telefone").value = cobranca ? (cobranca.telefone || "") : "";
-          $("campo-descricao").value = cobranca ? (cobranca.descricao || "") : "";
-          $("campo-valor").value = cobranca ? String(valorBaseDe(cobranca)).replace(".", ",") : "";
+          $("campo-descricao").value = cobranca ? (cobranca.descricao || "") : (prefill && prefill.descricao) || "";
+          $("campo-valor").value = cobranca ? String(valorBaseDe(cobranca)).replace(".", ",")
+            : prefill && prefill.valor ? String(prefill.valor).replace(".", ",") : "";
           $("campo-pago").value = cobranca && cobranca.valorPago ? String(cobranca.valorPago).replace(".", ",") : "";
           var parcelasAtuais = cobranca ? parcelasDe(cobranca) : [];
           $("campo-qtd-parcelas").value = cobranca ? parcelasAtuais.length : 1;
@@ -1393,8 +1507,8 @@
             ? String(cobranca.jurosPercentual).replace(".", ",") : "";
           $("campo-juros-tipo").value = cobranca && cobranca.jurosTipo === "compostos" ? "compostos" : "simples";
           $("campo-modo-parcelas").value = cobranca && cobranca.modoParcelas === "personalizado" ? "personalizado" : "iguais";
-          $("campo-vencimento").value = cobranca ? parcelasAtuais[0].vencimento : hojeISO();
-          $("campo-obs").value = cobranca ? (cobranca.observacoes || "") : "";
+          $("campo-vencimento").value = cobranca ? parcelasAtuais[0].vencimento : (prefill && prefill.vencimento) || hojeISO();
+          $("campo-obs").value = cobranca ? (cobranca.observacoes || "") : (prefill && prefill.observacoes) || "";
           $("campo-lembrete").checked = !cobranca || cobranca.lembreteCalendario !== false;
           $("lista-parcelas-personalizadas").innerHTML = "";
           if (cobranca && cobranca.modoParcelas === "personalizado") {
@@ -1694,16 +1808,101 @@
             item.quantidade = Math.max(0, item.quantidade + (acao === "aumentar" ? 1 : -1));
             marcarAlterado();
             renderizarEstoque();
+          } else if (acao === "vender") {
+            abrirVenda(item);
           } else if (acao === "editar") {
             abrirFormularioEstoque(item);
           } else if (acao === "excluir") {
             excluindoEstoqueId = item.id;
+            excluindoVendaId = null;
             $("titulo-excluir").textContent = "Excluir este bem do estoque?";
             $("texto-excluir").textContent =
               item.nome + " (" + plural(item.quantidade, "unidade", "unidades") +
               ") vai sair do estoque. Se foi engano, toque em “Não, voltar”.";
             abrirModal("modal-excluir");
           }
+        });
+        function abrirVenda(item) {
+          vendendoId = item.id;
+          vendaValorEditado = false;
+          $("titulo-venda").textContent = "Vender: " + item.nome;
+          $("explicacao-venda").textContent =
+            "Tem " + plural(item.quantidade, "unidade", "unidades") + " no estoque" +
+            (item.valorUnitario > 0 ? ", a " + reais(item.valorUnitario) + " cada" : "") +
+            ". Ao confirmar, a quantidade sai do estoque e a venda fica registrada.";
+          limparErro("erro-venda");
+          $("campo-venda-comprador").value = "";
+          $("campo-venda-qtd").value = 1;
+          $("campo-venda-qtd").max = item.quantidade;
+          $("ajuda-venda-qtd").textContent = "No máximo " + item.quantidade + ".";
+          $("campo-venda-valor").value = item.valorUnitario
+            ? String(item.valorUnitario).replace(".", ",") : "";
+          $("campo-venda-data").value = hojeISO();
+          $("campo-venda-cobranca").checked = true;
+          abrirModal("modal-venda");
+          $("campo-venda-comprador").focus();
+        }
+        $("campo-venda-valor").addEventListener("input", function () { vendaValorEditado = true; });
+        $("campo-venda-qtd").addEventListener("input", function () {
+          var item = estado.estoque.find(function (i) { return i.id === vendendoId; });
+          var qtd = parseInt(this.value, 10);
+          if (item && item.valorUnitario > 0 && !vendaValorEditado && qtd > 0) {
+            $("campo-venda-valor").value = String(arredondar(qtd * item.valorUnitario)).replace(".", ",");
+          }
+        });
+        $("formulario-venda").addEventListener("submit", function (evento) {
+          evento.preventDefault();
+          var item = estado.estoque.find(function (i) { return i.id === vendendoId; });
+          if (!item) return;
+          var comprador = $("campo-venda-comprador").value.trim();
+          var qtd = parseInt($("campo-venda-qtd").value, 10);
+          var valor = lerDinheiro($("campo-venda-valor").value);
+          var data = $("campo-venda-data").value || hojeISO();
+          if (!comprador) return mostrarErro("erro-venda", "Falta o nome de quem comprou.");
+          if (isNaN(qtd) || qtd < 1) return mostrarErro("erro-venda", "Confira a quantidade vendida. Exemplo: 1.");
+          if (qtd > item.quantidade) {
+            return mostrarErro("erro-venda",
+              "Só tem " + plural(item.quantidade, "unidade", "unidades") + " de " + item.nome + " no estoque.");
+          }
+          if (valor === null || isNaN(valor) || valor <= 0) {
+            return mostrarErro("erro-venda", "Confira o valor total da venda. Exemplo: 1800 ou 1800,50.");
+          }
+          item.quantidade -= qtd;
+          estado.vendas.push({
+            id: novoId(), exemplo: false, itemId: item.id, nomeBem: item.nome,
+            quantidade: qtd, valorTotal: valor, comprador: comprador, data: data
+          });
+          var criarCobranca = $("campo-venda-cobranca").checked;
+          marcarAlterado();
+          fecharModais();
+          renderizarEstoque();
+          if (criarCobranca) {
+            aplicarAba("cobrancas");
+            abrirFormulario(null, {
+              cliente: comprador,
+              tipo: "venda",
+              descricao: item.nome + (qtd > 1 ? " (" + qtd + " unidades)" : ""),
+              valor: valor,
+              vencimento: dataRelativa(30),
+              observacoes: "Venda do estoque em " + formatarData(data) + "."
+            });
+            mostrarToast("Venda registrada. Confira a cobrança já preenchida e guarde.");
+          } else {
+            mostrarToast("Venda de " + item.nome + " para " + comprador + " registrada: " + reais(valor) + ".");
+          }
+        });
+        $("lista-vendas").addEventListener("click", function (evento) {
+          var botao = evento.target.closest("button[data-acao-venda]");
+          if (!botao) return;
+          var venda = estado.vendas.find(function (v) { return v.id === botao.getAttribute("data-id"); });
+          if (!venda) return;
+          excluindoVendaId = venda.id;
+          excluindoEstoqueId = null;
+          $("titulo-excluir").textContent = "Excluir esta venda?";
+          $("texto-excluir").textContent =
+            "A venda de " + venda.nomeBem + " para " + venda.comprador + " (" + reais(venda.valorTotal) +
+            ") vai sair da lista e a quantidade volta para o estoque. A cobrança criada, se houver, continua na aba Cobranças.";
+          abrirModal("modal-excluir");
         });
         $("busca-estoque").addEventListener("input", renderizarEstoque);
         document.querySelectorAll(".abas button").forEach(function (botao) {
@@ -1714,6 +1913,7 @@
         function abrirExcluir(cobranca) {
           excluindoId = cobranca.id;
           excluindoEstoqueId = null;
+          excluindoVendaId = null;
           $("titulo-excluir").textContent = "Excluir esta cobrança?";
           $("texto-excluir").textContent =
             "A cobrança de " + cobranca.cliente + " (" + reais(cobranca.valorTotal) + ") vai sumir da lista. " +
@@ -1721,6 +1921,20 @@
           abrirModal("modal-excluir");
         }
         $("btn-confirmar-excluir").addEventListener("click", function () {
+          if (excluindoVendaId) {
+            var venda = estado.vendas.find(function (v) { return v.id === excluindoVendaId; });
+            estado.vendas = estado.vendas.filter(function (v) { return v.id !== excluindoVendaId; });
+            if (venda) {
+              var itemVolta = estado.estoque.find(function (i) { return i.id === venda.itemId; });
+              if (itemVolta) itemVolta.quantidade += venda.quantidade;
+            }
+            excluindoVendaId = null;
+            marcarAlterado();
+            fecharModais();
+            renderizarEstoque();
+            mostrarToast("Venda excluída e quantidade devolvida ao estoque.");
+            return;
+          }
           if (excluindoEstoqueId) {
             var item = estado.estoque.find(function (i) { return i.id === excluindoEstoqueId; });
             estado.estoque = estado.estoque.filter(function (i) { return i.id !== excluindoEstoqueId; });
@@ -1780,6 +1994,7 @@
         $("btn-apagar-exemplos").addEventListener("click", function () {
           estado.cobrancas = estado.cobrancas.filter(function (c) { return !c.exemplo; });
           estado.estoque = (estado.estoque || []).filter(function (i) { return !i.exemplo; });
+          estado.vendas = (estado.vendas || []).filter(function (v) { return !v.exemplo; });
           marcarAlterado();
           renderizar();
           mostrarToast("Exemplos apagados. Agora adicione suas cobranças e bens.");
@@ -1790,11 +2005,12 @@
           atualizarFlagExemplo();
           var copia = {
             aplicativo: "minhas-cobrancas",
-            versao: 3,
+            versao: 4,
             exportadoEm: new Date().toISOString(),
             exemplo: estado.exemplo,
             cobrancas: estado.cobrancas,
-            estoque: estado.estoque || []
+            estoque: estado.estoque || [],
+            vendas: estado.vendas || []
           };
           var blob = new Blob([JSON.stringify(copia, null, 2)], { type: "application/json;charset=utf-8" });
           var url = URL.createObjectURL(blob);
@@ -1833,6 +2049,13 @@
           return i && typeof i.nome === "string" && i.nome.trim() &&
             typeof i.quantidade === "number" && isFinite(i.quantidade) && i.quantidade >= 0;
         }
+        function vendaValida(v) {
+          return v && typeof v.nomeBem === "string" && v.nomeBem.trim() &&
+            typeof v.comprador === "string" && v.comprador.trim() &&
+            typeof v.quantidade === "number" && isFinite(v.quantidade) && v.quantidade > 0 &&
+            typeof v.valorTotal === "number" && isFinite(v.valorTotal) && v.valorTotal >= 0 &&
+            typeof v.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.data);
+        }
         function cobrancaValida(c) {
           return c && typeof c.cliente === "string" && c.cliente.trim() &&
             typeof c.valorTotal === "number" && isFinite(c.valorTotal) && c.valorTotal >= 0 &&
@@ -1850,16 +2073,19 @@
             try { dados = JSON.parse(String(leitor.result)); } catch (e) { dados = null; }
             if (!dados || !Array.isArray(dados.cobrancas) || !dados.cobrancas.every(cobrancaValida) ||
                 (dados.estoque !== undefined &&
-                 (!Array.isArray(dados.estoque) || !dados.estoque.every(itemEstoqueValido)))) {
+                 (!Array.isArray(dados.estoque) || !dados.estoque.every(itemEstoqueValido))) ||
+                (dados.vendas !== undefined &&
+                 (!Array.isArray(dados.vendas) || !dados.vendas.every(vendaValida)))) {
               mostrarToast("Esse arquivo não é um backup válido das cobranças. Nada foi alterado.");
               return;
             }
             var estoqueImportado = Array.isArray(dados.estoque) ? dados.estoque : [];
+            var vendasImportadas = Array.isArray(dados.vendas) ? dados.vendas : [];
             var ok = window.confirm(
               "Importar este backup vai substituir as " + estado.cobrancas.length +
               " cobranças e " + (estado.estoque || []).length + " bens do estoque atuais pelas " +
-              dados.cobrancas.length + " cobranças e " + estoqueImportado.length +
-              " bens do arquivo. Continuar?"
+              dados.cobrancas.length + " cobranças, " + estoqueImportado.length +
+              " bens e " + vendasImportadas.length + " vendas do arquivo. Continuar?"
             );
             if (!ok) return;
             estado.cobrancas = dados.cobrancas.map(function (c) {
@@ -1908,6 +2134,18 @@
                 valorUnitario: typeof i.valorUnitario === "number" && isFinite(i.valorUnitario) && i.valorUnitario >= 0
                   ? arredondar(i.valorUnitario) : 0,
                 observacoes: typeof i.observacoes === "string" ? i.observacoes : ""
+              };
+            });
+            estado.vendas = vendasImportadas.map(function (v) {
+              return {
+                id: typeof v.id === "string" && v.id ? v.id : novoId(),
+                exemplo: !!v.exemplo,
+                itemId: typeof v.itemId === "string" ? v.itemId : "",
+                nomeBem: v.nomeBem,
+                quantidade: Math.max(1, Math.round(v.quantidade)),
+                valorTotal: arredondar(v.valorTotal),
+                comprador: v.comprador,
+                data: v.data
               };
             });
             lembreteFechado = false;
