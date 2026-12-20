@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#14713c"/>
+  <rect width="512" height="512" fill="#0f766e"/>
   <rect x="113" y="82" width="286" height="348" rx="36" fill="#ffffff"/>
-  <text x="256" y="185" font-family="Arial, sans-serif" font-size="108" font-weight="700" fill="#0d4d29" text-anchor="middle">R$</text>
-  <g stroke="#b9d6c2" stroke-width="14" stroke-linecap="round">
+  <text x="256" y="185" font-family="Arial, sans-serif" font-size="108" font-weight="700" fill="#115e59" text-anchor="middle">R$</text>
+  <g stroke="#c9e2dc" stroke-width="14" stroke-linecap="round">
     <line x1="165" y1="256" x2="347" y2="256"/>
     <line x1="165" y1="318" x2="347" y2="318"/>
     <line x1="165" y1="380" x2="347" y2="380"/>
