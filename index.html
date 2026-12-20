@@ -95,9 +95,29 @@
       }
       .aviso-instalar { border-left-color: var(--accent); }
       .lembrete { border-left-color: var(--red); display: flex; gap: 12px; align-items: flex-start; }
-      .aviso-prototipo > strong, .aviso-instalar > strong, .lembrete .texto > strong {
+      .lembrete .texto > strong {
         display: block; font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em;
       }
+      details.aviso-prototipo, details.aviso-instalar, details.como-funciona { padding: 0; }
+      details.aviso-prototipo > summary, details.aviso-instalar > summary,
+      details.como-funciona > summary {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        min-height: 56px; padding: 14px 18px; cursor: pointer; list-style: none;
+        font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em;
+      }
+      details.aviso-prototipo > summary::-webkit-details-marker,
+      details.aviso-instalar > summary::-webkit-details-marker,
+      details.como-funciona > summary::-webkit-details-marker { display: none; }
+      details.aviso-prototipo > summary::after, details.aviso-instalar > summary::after,
+      details.como-funciona > summary::after {
+        content: "›"; flex: none; color: var(--muted); font-size: 22px; line-height: 1;
+        transition: transform 0.15s ease;
+      }
+      details.aviso-prototipo[open] > summary::after,
+      details.aviso-instalar[open] > summary::after,
+      details.como-funciona[open] > summary::after { transform: rotate(90deg); }
+      .conteudo-retratil { padding: 0 18px 18px; }
+      .conteudo-retratil > p:first-child { margin-top: 0; }
       .aviso-prototipo p, .aviso-instalar p, .lembrete p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
       .aviso-prototipo button, .lembrete .acoes button {
         margin-top: 12px; min-height: 46px; padding: 10px 16px; border-radius: 10px;
@@ -333,16 +353,20 @@
     </header>
 
     <main class="wrap">
-      <section class="aviso-instalar" id="aviso-instalar" hidden>
-        <strong>Primeiro, instale na tela de início</strong>
-        <p>No iPhone: toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em <strong>“Adicionar à Tela de Início”</strong>. Depois abra pelo ícone novo. Faça isso <strong>antes</strong> de cadastrar cobranças de verdade, porque o que for digitado nesta aba do Safari não passa para o aplicativo instalado.</p>
-      </section>
+      <details class="aviso-instalar" id="aviso-instalar" hidden>
+        <summary>Primeiro, instale na tela de início</summary>
+        <div class="conteudo-retratil">
+          <p>No iPhone: toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em <strong>“Adicionar à Tela de Início”</strong>. Depois abra pelo ícone novo. Faça isso <strong>antes</strong> de cadastrar cobranças de verdade, porque o que for digitado nesta aba do Safari não passa para o aplicativo instalado.</p>
+        </div>
+      </details>
 
-      <section class="aviso-prototipo" id="aviso-prototipo" hidden>
-        <strong>Protótipo com dados fictícios</strong>
-        <p>Os clientes abaixo são só de exemplo, para você testar os botões. Tudo o que você alterar é <strong>salvo automaticamente neste aparelho</strong> — não precisa apertar nenhum botão de salvar.</p>
-        <button type="button" id="btn-apagar-exemplos">Apagar os exemplos e começar do zero</button>
-      </section>
+      <details class="aviso-prototipo" id="aviso-prototipo" hidden>
+        <summary>Protótipo com dados fictícios</summary>
+        <div class="conteudo-retratil">
+          <p>Os clientes abaixo são só de exemplo, para você testar os botões. Tudo o que você alterar é <strong>salvo automaticamente neste aparelho</strong> — não precisa apertar nenhum botão de salvar.</p>
+          <button type="button" id="btn-apagar-exemplos">Apagar os exemplos e começar do zero</button>
+        </div>
+      </details>
 
       <section class="lembrete" id="lembrete" hidden aria-live="polite">
         <div class="texto">
@@ -396,8 +420,9 @@
       <p class="subtitulo-lista" id="subtitulo-lista"></p>
       <section class="lista" id="lista" aria-live="polite"></section>
 
-      <section class="como-funciona">
-        <h2>Seus dados ficam neste aparelho</h2>
+      <details class="como-funciona">
+        <summary>Seus dados ficam neste aparelho</summary>
+        <div class="conteudo-retratil">
         <p>Cada cobrança adicionada, editada ou paga é salva automaticamente aqui, sem internet e sem conta. Nenhum dado é enviado para servidor nenhum.</p>
         <p>Mas atenção: se você apagar o ícone do aplicativo, limpar os dados do Safari ou perder o celular, as cobranças somem. Por isso, exporte um backup de vez em quando e guarde o arquivo em lugar seguro (por exemplo, no app Arquivos ou em um pen drive).</p>
         <div class="botoes-backup">
@@ -406,7 +431,8 @@
           <input type="file" id="campo-importar" accept="application/json,.json" hidden />
         </div>
         <p id="status-backup">Nenhum backup exportado nesta sessão.</p>
-      </section>
+        </div>
+      </details>
     </main>
 
     <div class="barra-inferior">

@@ -1,7 +1,7 @@
 /* Minhas Cobranças — funciona offline depois da primeira abertura.
    Só guarda os arquivos do aplicativo; os dados das cobranças ficam
    no armazenamento local do aparelho e nunca passam por aqui. */
-var CACHE = "minhas-cobrancas-v4";
+var CACHE = "minhas-cobrancas-v5";
 var ARQUIVOS = [
   "./",
   "./index.html",
