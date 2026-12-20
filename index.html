@@ -499,7 +499,7 @@
         <div class="linha-interruptor">
           <div>
             <div class="rotulo">Lembretes no calendário</div>
-            <div class="ajuda">Avisa 2 dias antes e no dia do vencimento, às 8h, mesmo com o aplicativo fechado. O aviso é genérico, sem nome nem valor.</div>
+            <div class="ajuda">Avisa no dia do vencimento, às 8h, mesmo com o aplicativo fechado. O aviso é genérico, sem nome nem valor.</div>
           </div>
           <label class="interruptor">
             <input type="checkbox" id="interruptor-calendario" checked aria-label="Ligar ou desligar os lembretes no calendário" />
@@ -930,11 +930,6 @@
             linhas.push("DTEND:" + compacta + "T081500");
             linhas.push("SUMMARY:" + (qtd === 1 ? "1 cobrança vence hoje" : qtd + " cobranças vencem hoje"));
             linhas.push("DESCRIPTION:Abra o aplicativo Minhas Cobranças para ver quem vence hoje.");
-            linhas.push("BEGIN:VALARM");
-            linhas.push("ACTION:DISPLAY");
-            linhas.push("DESCRIPTION:Cobranças vencem em 2 dias. Abra o Minhas Cobranças para conferir.");
-            linhas.push("TRIGGER:-P2D");
-            linhas.push("END:VALARM");
             linhas.push("BEGIN:VALARM");
             linhas.push("ACTION:DISPLAY");
             linhas.push("DESCRIPTION:Cobranças vencem hoje. Abra o Minhas Cobranças para conferir.");
