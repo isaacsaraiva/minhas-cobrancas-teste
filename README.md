@@ -13,3 +13,6 @@ vendas e empréstimos.
 
 Para instalar no iPhone: abra o endereço do GitHub Pages no Safari,
 toque em Compartilhar e depois em "Adicionar à Tela de Início".
+- Versão v19 (local, não publicada): cópias de segurança automáticas
+  neste aparelho (até 3) antes de importar backup, apagar exemplos ou
+  restaurar uma cópia; versão discreta no rodapé da página.

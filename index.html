@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex, nofollow" />
+    <!-- CSP: script/estilo inline são do próprio aplicativo (unsafe-inline);
+         connect-src 'none' garante que nada sai para a rede. Downloads de
+         backup/.ics usam blob: e o ícone embutido usa data:. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self'" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#f6f7f9" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -503,6 +508,42 @@
         border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
         font-weight: 650; font-size: 15px;
       }
+      .contador { font-size: 12.5px; color: var(--muted); margin-top: 4px; text-align: right; }
+      .campo input[aria-invalid="true"], .campo textarea[aria-invalid="true"],
+      .parcela-campo input[aria-invalid="true"] { border-color: var(--red); outline: 2px solid var(--red-soft); }
+      .versao-app {
+        margin-top: 22px; text-align: center; font-size: 12.5px; color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+      .copias-seguranca { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .copias-seguranca h3 { margin: 0 0 4px; font-size: 15.5px; font-weight: 700; }
+      .copias-seguranca p { margin: 4px 0 0; }
+      .copia-item {
+        margin-top: 10px; background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 12px; padding: 12px 14px;
+      }
+      .copia-item .copia-info { font-size: 14.5px; color: var(--muted); overflow-wrap: anywhere; }
+      .copia-item .copia-info strong { color: var(--ink); }
+      .copia-item .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .copia-item .botoes button {
+        flex: 1 1 160px; min-height: 48px; padding: 10px 14px; border-radius: 11px;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        font-weight: 650; font-size: 15px;
+      }
+      .copia-item .botoes button.btn-restaurar-copia {
+        border-color: var(--accent); color: var(--accent);
+      }
+      /* Excluir cobrança da venda: devolver (teal) x sem devolver (contorno
+         vermelho) — visualmente distintos, não dois botões vermelhos. */
+      .modal .botoes button.btn-devolver {
+        background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent);
+      }
+      .modal .botoes button.btn-sem-devolver {
+        background: var(--surface); border: 2px solid var(--red); color: var(--red);
+      }
+      .venda.destacada, .item-estoque.destacada {
+        outline: 3px solid var(--accent); outline-offset: 2px;
+      }
       [hidden] { display: none !important; }
     </style>
   </head>
@@ -558,9 +599,11 @@
       </section>
 
       <nav class="abas" role="tablist" aria-label="Cobranças ou estoque">
-        <button type="button" role="tab" data-aba="cobrancas" aria-selected="true">Cobranças</button>
-        <button type="button" role="tab" data-aba="estoque" aria-selected="false">Estoque</button>
+        <button type="button" role="tab" id="aba-cobrancas" data-aba="cobrancas" aria-selected="true" aria-controls="painel-cobrancas" tabindex="0">Cobranças</button>
+        <button type="button" role="tab" id="aba-estoque" data-aba="estoque" aria-selected="false" aria-controls="secao-estoque" tabindex="-1">Estoque</button>
       </nav>
+
+      <section id="painel-cobrancas" role="tabpanel" aria-labelledby="aba-cobrancas">
 
       <section class="resumo" id="resumo-cobrancas" aria-label="Resumo dos valores">
         <div class="cartao-resumo total">
@@ -598,11 +641,13 @@
         <button type="button" data-filtro="pagas" aria-pressed="false">Pagas</button>
       </nav>
 
-      <h2 class="titulo-lista" id="titulo-lista">Cobranças</h2>
+      <h2 class="titulo-lista" id="titulo-lista" tabindex="-1">Cobranças</h2>
       <p class="subtitulo-lista" id="subtitulo-lista"></p>
       <section class="lista" id="lista" aria-live="polite"></section>
 
-      <section id="secao-estoque" hidden aria-labelledby="titulo-estoque">
+      </section>
+
+      <section id="secao-estoque" hidden role="tabpanel" aria-labelledby="aba-estoque">
         <div class="resumo-estoque" aria-label="Resumo do estoque">
           <div class="cartao-resumo total">
             <div class="rotulo">Valor em estoque</div>
@@ -631,11 +676,11 @@
           <input id="busca-estoque" type="search" placeholder="Ex.: geladeira" autocomplete="off" maxlength="120" />
         </div>
 
-        <h2 class="titulo-lista" id="titulo-estoque">Estoque</h2>
+        <h2 class="titulo-lista" id="titulo-estoque" tabindex="-1">Estoque</h2>
         <p class="subtitulo-lista" id="subtitulo-estoque"></p>
         <section class="lista" id="lista-estoque" aria-live="polite"></section>
 
-        <h2 class="titulo-lista" id="titulo-vendas">Vendas realizadas</h2>
+        <h2 class="titulo-lista" id="titulo-vendas" tabindex="-1">Vendas realizadas</h2>
         <p class="subtitulo-lista" id="subtitulo-vendas"></p>
         <section class="lista" id="lista-vendas" aria-live="polite"></section>
       </section>
@@ -651,6 +696,13 @@
           <input type="file" id="campo-importar" accept="application/json,.json" hidden />
         </div>
         <p id="status-backup">Nenhum backup exportado ainda neste aparelho.</p>
+        <p>O arquivo de backup não tem senha: quem tiver o arquivo vê nomes, telefones e valores. Guarde em lugar seguro.</p>
+        <div class="erro" id="erro-importacao" role="alert" tabindex="-1"></div>
+        <div class="copias-seguranca" id="copias-seguranca">
+          <h3>Cópias de segurança neste aparelho</h3>
+          <p>Antes de importar um backup, apagar os exemplos ou restaurar uma cópia, o aplicativo guarda automaticamente uma cópia de como tudo está (até 3 cópias, só neste aparelho; elas não vão dentro do arquivo de backup). Se algo der errado, dá para voltar.</p>
+          <div id="lista-copias"></div>
+        </div>
         </div>
       </details>
 
@@ -665,11 +717,13 @@
         <details class="explicacao">
           <summary>Como funciona</summary>
           <p>Avisa no dia do vencimento, às 8h, mesmo com o aplicativo fechado. O aviso é genérico, sem nome nem valor.</p>
-          <p>Ao tocar no botão, um arquivo de calendário é gerado para importar no Calendário do aparelho. Repita quando cadastrar cobrança nova ou alguém pagar, para atualizar os lembretes: o arquivo novo cancela os lembretes de datas que não existem mais. Atenção: eventos importados antes desta versão do aplicativo não são cancelados automaticamente — se uma cobrança antiga já foi paga ou excluída, apague o evento dela manualmente no Calendário. Para desligar uma cobrança só, edite ela e desligue “Lembrar no calendário”.</p>
+          <p>Ao tocar no botão, um arquivo de calendário é gerado para importar no Calendário do aparelho. Repita quando cadastrar cobrança nova ou alguém pagar, para atualizar os lembretes: o arquivo novo cancela os lembretes de datas que não existem mais, e esse cancelamento continua sendo enviado nos arquivos seguintes, para não se perder se um arquivo não for importado. Atenção: eventos importados antes desta versão do aplicativo não são cancelados automaticamente — se uma cobrança antiga já foi paga ou excluída, apague o evento dela manualmente no Calendário. Para desligar uma cobrança só, edite ela e desligue “Lembrar no calendário”.</p>
         </details>
         <button type="button" class="btn-calendario" id="btn-calendario">Adicionar lembretes ao calendário</button>
         <p id="status-calendario"></p>
       </section>
+
+      <footer class="versao-app" id="versao-app">Minhas Cobranças · v19</footer>
     </main>
 
     <div class="barra-inferior">
@@ -694,6 +748,7 @@
           <div class="campo">
             <label for="campo-cliente">Nome do cliente *</label>
             <input id="campo-cliente" type="text" autocomplete="off" placeholder="Ex.: Dona Maria" maxlength="120" />
+            <div class="contador" id="contador-campo-cliente">0/120 caracteres</div>
           </div>
           <div class="dois-campos">
             <div class="campo">
@@ -794,6 +849,7 @@
           <div class="campo">
             <label for="campo-estoque-nome">Nome do item *</label>
             <input id="campo-estoque-nome" type="text" autocomplete="off" placeholder="Ex.: Geladeira frost free" maxlength="120" />
+            <div class="contador" id="contador-campo-estoque-nome">0/120 caracteres</div>
           </div>
           <div class="dois-campos">
             <div class="campo">
@@ -830,6 +886,7 @@
           <div class="campo">
             <label for="campo-venda-comprador">Quem comprou? *</label>
             <input id="campo-venda-comprador" type="text" autocomplete="off" placeholder="Ex.: Dona Maria" maxlength="120" />
+            <div class="contador" id="contador-campo-venda-comprador">0/120 caracteres</div>
           </div>
           <div class="dois-campos">
             <div class="campo">
@@ -909,6 +966,10 @@
       (function () {
         "use strict";
 
+        /* Versão do aplicativo (rodapé). Ao lançar versão nova, atualizar
+           aqui e o cache do sw.js (minhas-cobrancas-v19) juntos. */
+        var VERSAO_APP = "v19";
+
         /* ---------- utilidades ---------- */
         function $(id) { return document.getElementById(id); }
         function escapar(texto) {
@@ -926,6 +987,24 @@
         var LIMITE_QTD = 1000000;
         var LIMITE_REGISTROS = 5000;
         var LIMITE_ARQUIVO_BACKUP = 5 * 1024 * 1024;
+        var LIMITE_NOME = 120, LIMITE_DESCRICAO = 200, LIMITE_TELEFONE = 30, LIMITE_OBS = 1000;
+        var LIMITE_HISTORICO = 1000, LIMITE_DATAS_LEMBRETE = 1000, LIMITE_SEQUENCIA = 1000000;
+        /* Remove caracteres de controle e de direção de texto (bidi), que
+           servem para disfarçar nomes, e limita o comprimento. */
+        function limparTexto(texto, limite) {
+          if (typeof texto !== "string") return "";
+          var limpo = texto.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "");
+          return limite ? limpo.slice(0, limite) : limpo;
+        }
+        function limparTelefone(texto) {
+          if (typeof texto !== "string") return "";
+          /* Ramal não entra: o número exibido é o número discado. */
+          var semRamal = texto.split(/ramal|ext\.?/i)[0];
+          return limparTexto(semRamal.replace(/[^\d+()\- ]/g, "").replace(/\s+/g, " ").trim(), LIMITE_TELEFONE);
+        }
+        function textoSaneado(texto, limite) {
+          return limparTexto(typeof texto === "string" ? texto : "", limite);
+        }
         function somarDiasISO(iso, dias) {
           var p = iso.split("-");
           var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + dias));
@@ -958,6 +1037,17 @@
         function normalizarTexto(texto) {
           return String(texto == null ? "" : texto).toLowerCase()
             .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        }
+        function combinaBusca(busca, texto) {
+          var termos = normalizarTexto(busca).split(/\s+/).filter(Boolean);
+          if (!termos.length) return true;
+          var alvo = normalizarTexto(texto);
+          var alvoDigitos = alvo.replace(/\D/g, "");
+          return termos.every(function (termo) {
+            if (alvo.indexOf(termo) >= 0) return true;
+            var digitos = termo.replace(/\D/g, "");
+            return digitos.length >= 3 && alvoDigitos.indexOf(digitos) >= 0;
+          });
         }
         function dataValidaISO(iso) {
           if (typeof iso !== "string") return false;
@@ -997,9 +1087,11 @@
           if (!limpo) return null;
           var normalizado = null;
           if (/^\d+$/.test(limpo)) normalizado = limpo;
-          else if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(limpo)) {
+          else if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpo)) {
             normalizado = limpo.replace(/\./g, "").replace(",", ".");
-          } else if (/^\d+,\d+$/.test(limpo) || /^,\d+$/.test(limpo)) {
+          } else if (/^\d+,\d{1,2}$/.test(limpo) || /^,\d{1,2}$/.test(limpo)) {
+            /* 3+ casas decimais (ex.: 1,234) são recusadas, não arredondadas
+               em silêncio: dinheiro tem no máximo centavos. */
             normalizado = limpo.replace(",", ".");
           } else if (/^\d+\.\d{1,2}$/.test(limpo) || /^\.\d{1,2}$/.test(limpo)) {
             normalizado = limpo;
@@ -1009,10 +1101,13 @@
           if (!isFinite(numero) || numero < 0) return NaN;
           return arredondar(numero);
         }
-        /* Juros: ponto ou vírgula são decimal ("10.5" = "10,5" = 10,5%). */
+        /* Juros: ponto ou vírgula são decimal ("10.5" = "10,5" = 10,5%).
+           "1.000" é recusado como ambíguo (1% ou 1000%?): para mil por
+           cento, digite 1000 sem ponto. */
         function lerPercentual(texto) {
           var limpo = String(texto || "").trim().replace(/%$/, "").replace(/\s/g, "");
           if (!limpo) return null;
+          if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) return NaN;
           if (!/^(\d+([.,]\d+)?|[.,]\d+)$/.test(limpo)) return NaN;
           var numero = Number(limpo.replace(",", "."));
           return isFinite(numero) && numero >= 0 ? numero : NaN;
@@ -1052,104 +1147,156 @@
 
         /* ---------- limpeza/validação de registros (carga e importação) ---------- */
         function parcelasValidas(parcelas) {
-          return Array.isArray(parcelas) && parcelas.length > 0 && parcelas.length <= 60 &&
-            parcelas.every(function (parcela) {
-              return parcela && typeof parcela.valor === "number" && isFinite(parcela.valor) &&
-                parcela.valor > 0 && parcela.valor <= LIMITE_VALOR && dataValidaISO(parcela.vencimento);
-            });
+          if (!Array.isArray(parcelas) || !parcelas.length || parcelas.length > 60) return false;
+          var soma = 0;
+          for (var i = 0; i < parcelas.length; i++) {
+            var parcela = parcelas[i];
+            if (!parcela || typeof parcela.valor !== "number" || !isFinite(parcela.valor) ||
+                arredondar(parcela.valor) < 0.01 || parcela.valor > LIMITE_VALOR ||
+                !dataValidaISO(parcela.vencimento)) return false;
+            soma += parcela.valor;
+          }
+          /* O teto vale para a soma: nunca guardar o que a recarga descarta. */
+          return arredondar(soma) <= LIMITE_VALOR;
         }
-        function sanitizarCobranca(c, usados) {
-          if (!c || typeof c.cliente !== "string" || !c.cliente.trim() ||
+        function sanitizarCobranca(c, usados, estrito) {
+          if (!c || typeof c.cliente !== "string" || !limparTexto(c.cliente).trim() ||
               typeof c.valorTotal !== "number" || !isFinite(c.valorTotal) || c.valorTotal < 0 ||
               c.valorTotal > LIMITE_VALOR ||
               typeof c.valorPago !== "number" || !isFinite(c.valorPago) || c.valorPago < 0 ||
               c.valorPago > LIMITE_VALOR ||
               !dataValidaISO(c.vencimento)) return null;
+          /* Na importação (estrito), juros fora do teto recusam o arquivo em
+             vez de virarem 0% em silêncio. Na carga, limitam ao teto. */
+          if (estrito && c.jurosPercentual !== undefined &&
+              !(typeof c.jurosPercentual === "number" && isFinite(c.jurosPercentual) &&
+                c.jurosPercentual >= 0 && c.jurosPercentual <= LIMITE_JUROS)) return null;
+          if (estrito && c.valorBase !== undefined &&
+              !(typeof c.valorBase === "number" && isFinite(c.valorBase) &&
+                c.valorBase > 0 && c.valorBase <= LIMITE_VALOR)) return null;
           if (c.parcelas !== undefined && c.parcelas !== null &&
               !(Array.isArray(c.parcelas) && c.parcelas.length === 0) && !parcelasValidas(c.parcelas)) return null;
           var parcelas = parcelasValidas(c.parcelas) ? ordenarParcelas(c.parcelas) : null;
           var total = parcelas
             ? arredondar(parcelas.reduce(function (soma, parcela) { return soma + parcela.valor; }, 0))
             : arredondar(c.valorTotal);
+          if (total < 0.01) return null; /* total zero/sub-centavo não entra */
           return {
             id: garantirIdUnico(c.id, usados),
-            exemplo: !!c.exemplo,
-            cliente: c.cliente,
+            exemplo: c.exemplo === true,
+            cliente: textoSaneado(c.cliente, LIMITE_NOME),
             tipo: c.tipo === "venda" ? "venda" : "emprestimo",
-            telefone: typeof c.telefone === "string" ? c.telefone : "",
-            descricao: typeof c.descricao === "string" ? c.descricao : "",
+            telefone: limparTelefone(c.telefone),
+            descricao: textoSaneado(c.descricao, LIMITE_DESCRICAO),
             valorBase: typeof c.valorBase === "number" && isFinite(c.valorBase) && c.valorBase > 0 &&
               c.valorBase <= LIMITE_VALOR ? arredondar(c.valorBase) : total,
             jurosPercentual: typeof c.jurosPercentual === "number" && isFinite(c.jurosPercentual) &&
-              c.jurosPercentual >= 0 && c.jurosPercentual <= LIMITE_JUROS ? c.jurosPercentual : 0,
+              c.jurosPercentual >= 0 ? Math.min(c.jurosPercentual, LIMITE_JUROS) : 0,
             jurosTipo: c.jurosTipo === "compostos" ? "compostos" : "simples",
             modoParcelas: c.modoParcelas === "personalizado" ? "personalizado" : "iguais",
             parcelas: parcelas || [{ numero: 1, valor: total, vencimento: c.vencimento }],
             valorTotal: total,
             valorPago: arredondar(Math.min(c.valorPago, total)),
             vencimento: parcelas ? parcelas[0].vencimento : c.vencimento,
-            observacoes: typeof c.observacoes === "string" ? c.observacoes : "",
+            observacoes: textoSaneado(c.observacoes, LIMITE_OBS),
+            /* Só o booleano false desliga; texto/outros valores mantêm ligado. */
             lembreteCalendario: c.lembreteCalendario !== false,
             historico: Array.isArray(c.historico) ? c.historico.filter(function (h) {
               return h && dataValidaISO(h.data) && typeof h.valor === "number" &&
                 isFinite(h.valor) && Math.abs(h.valor) <= LIMITE_VALOR &&
                 (h.valor >= 0 || h.ajuste === true);
-            }).slice(-5000).map(function (h) {
+            }).slice(-LIMITE_HISTORICO).map(function (h) {
               var entrada = { data: h.data, valor: arredondar(h.valor) };
               if (h.ajuste === true) entrada.ajuste = true;
               return entrada;
             }) : []
           };
         }
-        function sanitizarItemEstoque(i, usados) {
-          if (!i || typeof i.nome !== "string" || !i.nome.trim() ||
+        function sanitizarItemEstoque(i, usados, estrito) {
+          if (!i || typeof i.nome !== "string" || !limparTexto(i.nome).trim() ||
               typeof i.quantidade !== "number" || !isFinite(i.quantidade) || i.quantidade < 0 ||
-              i.quantidade > LIMITE_QTD ||
               Math.round(i.quantidade) !== i.quantidade) return null;
+          var valorUnitario = typeof i.valorUnitario === "number" && isFinite(i.valorUnitario) &&
+            i.valorUnitario >= 0 ? arredondar(i.valorUnitario) : 0;
+          if (estrito && (i.quantidade > LIMITE_QTD || valorUnitario > LIMITE_VALOR ||
+              i.quantidade * valorUnitario > LIMITE_VALOR)) return null;
+          /* Na carga o item nunca some por teto estourado: limita (clamp)
+             quantidade e valor para o produto caber no teto. */
+          var quantidade = Math.min(i.quantidade, LIMITE_QTD);
+          if (quantidade > 0 && quantidade * valorUnitario > LIMITE_VALOR) {
+            valorUnitario = Math.floor((LIMITE_VALOR / quantidade) * 100) / 100;
+          }
           return {
             id: garantirIdUnico(i.id, usados),
-            exemplo: !!i.exemplo,
-            nome: i.nome,
-            quantidade: i.quantidade,
-            valorUnitario: typeof i.valorUnitario === "number" && isFinite(i.valorUnitario) &&
-              i.valorUnitario >= 0 && i.valorUnitario <= LIMITE_VALOR ? arredondar(i.valorUnitario) : 0,
-            observacoes: typeof i.observacoes === "string" ? i.observacoes : ""
+            exemplo: i.exemplo === true,
+            nome: textoSaneado(i.nome, LIMITE_NOME),
+            quantidade: quantidade,
+            valorUnitario: Math.min(valorUnitario, LIMITE_VALOR),
+            observacoes: textoSaneado(i.observacoes, LIMITE_OBS)
           };
         }
-        function sanitizarVenda(v, usados) {
-          if (!v || typeof v.nomeBem !== "string" || !v.nomeBem.trim() ||
-              typeof v.comprador !== "string" || !v.comprador.trim() ||
+        function sanitizarVenda(v, usados, estrito) {
+          if (!v || typeof v.nomeBem !== "string" || !limparTexto(v.nomeBem).trim() ||
+              typeof v.comprador !== "string" || !limparTexto(v.comprador).trim() ||
               typeof v.quantidade !== "number" || !isFinite(v.quantidade) || v.quantidade < 1 ||
               v.quantidade > LIMITE_QTD ||
               Math.round(v.quantidade) !== v.quantidade ||
-              typeof v.valorTotal !== "number" || !isFinite(v.valorTotal) || v.valorTotal < 0 ||
+              typeof v.valorTotal !== "number" || !isFinite(v.valorTotal) ||
+              arredondar(v.valorTotal) < 0.01 ||
               v.valorTotal > LIMITE_VALOR ||
-              !dataValidaISO(v.data)) return null;
+              !dataValidaISO(v.data) || diferencaDias(v.data) > 0) return null;
+          var cobrancaId = idSeguro(v.cobrancaId) ? v.cobrancaId : "";
           return {
             id: garantirIdUnico(v.id, usados),
-            exemplo: !!v.exemplo,
+            exemplo: v.exemplo === true,
             itemId: idSeguro(v.itemId) ? v.itemId : "",
-            nomeBem: v.nomeBem,
+            nomeBem: textoSaneado(v.nomeBem, LIMITE_NOME),
             quantidade: v.quantidade,
             valorTotal: arredondar(v.valorTotal),
-            comprador: v.comprador,
+            comprador: textoSaneado(v.comprador, LIMITE_NOME),
             data: v.data,
-            cobrancaId: idSeguro(v.cobrancaId) ? v.cobrancaId : "",
+            cobrancaId: cobrancaId,
+            /* Venda nova aguardando a cobrança ser criada: fora do Total
+               vendido até vincular ou confirmar que foi à vista. Venda
+               antiga sem a marca continua à vista (compatibilidade). */
+            aguardandoCobranca: v.aguardandoCobranca === true && !cobrancaId,
             /* Decisão sobre devolver ao estoque ao excluir a cobrança
                vinculada (v18). Backup antigo sem as flags importa normal;
                só booleanos verdadeiros contam. Se as duas vierem, a
                devolução já feita prevalece (nunca devolver em dobro). */
-            estoqueDevolvido: v.estoqueDevolvido === true,
+            estoqueDevolvido: v.estoqueDevolvido === true &&
+              !!(idSeguro(v.itemId) || cobrancaId),
             estoqueNaoDevolver: v.estoqueDevolvido === true ? false : v.estoqueNaoDevolver === true
           };
         }
-        function sanitizarLista(lista, sanitizar) {
+        function sanitizarLista(lista, sanitizar, estrito) {
           var usados = {}, limpos = [], descartados = 0;
-          (Array.isArray(lista) ? lista : []).forEach(function (registro) {
-            var limpo = sanitizar(registro, usados);
+          var registros = Array.isArray(lista) ? lista : [];
+          if (registros.length > LIMITE_REGISTROS) {
+            descartados += registros.length - LIMITE_REGISTROS;
+            registros = registros.slice(0, LIMITE_REGISTROS);
+          }
+          registros.forEach(function (registro) {
+            var limpo = sanitizar(registro, usados, estrito);
             if (limpo) limpos.push(limpo); else descartados++;
           });
           return { lista: limpos, descartados: descartados };
+        }
+        function datasLembreteSaneadas(lista) {
+          var vistas = {}, datas = [];
+          (Array.isArray(lista) ? lista : []).forEach(function (data) {
+            if (dataValidaISO(data) && !vistas[data]) { vistas[data] = true; datas.push(data); }
+          });
+          return datas.sort().slice(0, LIMITE_DATAS_LEMBRETE);
+        }
+        function sequenciaSaneada(valor) {
+          return typeof valor === "number" && isFinite(valor) && valor >= 0
+            ? Math.min(Math.floor(valor), LIMITE_SEQUENCIA) : 0;
+        }
+        function lembrarBackupSaneado(iso) {
+          if (!dataValidaISO(iso)) return null;
+          var dias = diferencaDias(iso);
+          return dias >= -30 && dias <= 30 ? iso : null;
         }
         function dataBackupSaneada(iso) {
           /* Data absurda ou futura não pode desligar o lembrete de backup. */
@@ -1159,43 +1306,76 @@
 
         /* ---------- estado: guardado só neste aparelho ---------- */
         var CHAVE = "minhas-cobrancas-pwa-v1";
-        var estado = { versao: 1, salvoEm: null, exemplo: true, cobrancas: [], estoque: [], vendas: [], ultimoBackupEm: null, lembrarBackupEm: null, lembretesCalendario: true, lembretesSequencia: 0, lembretesDatasGeradas: [] };
+        var CHAVE_COPIAS = "minhas-cobrancas-pwa-copias-v1";
+        var estado = { versao: 1, salvoEm: null, exemplo: true, cobrancas: [], estoque: [], vendas: [], ultimoBackupEm: null, lembrarBackupEm: null, lembretesCalendario: true, lembretesSequencia: 0, lembretesDatasGeradas: [], lembretesCancelamentosPendentes: [] };
         var tinhaDados = false;
         var avisoCargaTexto = "";
+        /* Se a carga descartou algo e a cópia de quarentena falhou, nenhuma
+           gravação sobrescreve o original até o usuário confirmar um fluxo
+           que avisa disso (importar/apagar exemplos/restaurar cópia). */
+        var bloqueioSobrescrita = false;
+        var ultimoGravado = null;
+        function guardarQuarentena(bruto) {
+          /* Uma cópia por conteúdo (dedupe): recarregar com o mesmo dado
+             quebrado não acumula cópias até encher o aparelho. */
+          var hash = 5381;
+          for (var i = 0; i < bruto.length; i++) {
+            hash = ((hash << 5) + hash + bruto.charCodeAt(i)) >>> 0;
+          }
+          var chave = CHAVE + "-corrompido-" + hash.toString(36);
+          try {
+            if (window.localStorage.getItem(chave) === bruto) return true;
+            window.localStorage.setItem(chave, bruto);
+            return window.localStorage.getItem(chave) === bruto;
+          } catch (e) { return false; }
+        }
+        function aplicarDadosLidos(lido) {
+          var cobLimpa = sanitizarLista(lido.cobrancas, sanitizarCobranca);
+          var estLimpo = sanitizarLista(lido.estoque, sanitizarItemEstoque);
+          var venLimpa = sanitizarLista(lido.vendas, sanitizarVenda);
+          estado.cobrancas = cobLimpa.lista;
+          estado.estoque = estLimpo.lista;
+          estado.vendas = venLimpa.lista;
+          estado.ultimoBackupEm = dataBackupSaneada(lido.ultimoBackupEm);
+          estado.lembrarBackupEm = lembrarBackupSaneado(lido.lembrarBackupEm);
+          estado.lembretesCalendario = lido.lembretesCalendario !== false;
+          estado.lembretesSequencia = sequenciaSaneada(lido.lembretesSequencia);
+          estado.lembretesDatasGeradas = datasLembreteSaneadas(lido.lembretesDatasGeradas);
+          estado.lembretesCancelamentosPendentes = datasLembreteSaneadas(lido.lembretesCancelamentosPendentes);
+          var listasQuebradas = 0;
+          ["estoque", "vendas", "lembretesDatasGeradas", "lembretesCancelamentosPendentes"].forEach(function (campo) {
+            if (lido[campo] !== undefined && !Array.isArray(lido[campo])) listasQuebradas++;
+          });
+          return cobLimpa.descartados + estLimpo.descartados + venLimpa.descartados + listasQuebradas;
+        }
         try {
           var guardado = window.localStorage.getItem(CHAVE);
           if (guardado) {
+            ultimoGravado = guardado;
             var lido = null, ilegivel = false;
             try { lido = JSON.parse(guardado); } catch (eParse) { ilegivel = true; }
             if (ilegivel || !lido || typeof lido !== "object" || !Array.isArray(lido.cobrancas)) {
-              /* Não sobrescreve o bruto: guarda cópia de quarentena e avisa. */
-              try {
-                window.localStorage.setItem(CHAVE + "-corrompido-" + Date.now(), guardado);
-              } catch (eQuarentena) { /* sem espaço: o aviso abaixo continua valendo */ }
+              var guardouCopia = guardarQuarentena(guardado);
+              if (!guardouCopia) bloqueioSobrescrita = true;
               avisoCargaTexto = "Os dados guardados neste aparelho estavam ilegíveis e não puderam ser abertos. " +
-                "Guardamos uma cópia do conteúdo original neste aparelho e começamos com os exemplos. " +
+                (guardouCopia
+                  ? "Guardamos uma cópia do conteúdo original neste aparelho e começamos com os exemplos. "
+                  : "Não conseguimos guardar uma cópia do conteúdo original (armazenamento cheio ou bloqueado), " +
+                    "então nada será gravado por cima dele até você importar um backup ou confirmar apagar os exemplos. ") +
                 "Se você tem um arquivo de backup, importe ele em “Seus dados ficam neste aparelho”.";
             } else {
-              var cobLimpa = sanitizarLista(lido.cobrancas, sanitizarCobranca);
-              var estLimpo = sanitizarLista(lido.estoque, sanitizarItemEstoque);
-              var venLimpa = sanitizarLista(lido.vendas, sanitizarVenda);
-              estado.cobrancas = cobLimpa.lista;
-              estado.estoque = estLimpo.lista;
-              estado.vendas = venLimpa.lista;
-              estado.ultimoBackupEm = dataBackupSaneada(lido.ultimoBackupEm);
-              estado.lembrarBackupEm = dataValidaISO(lido.lembrarBackupEm) ? lido.lembrarBackupEm : null;
-              estado.lembretesCalendario = lido.lembretesCalendario !== false;
-              estado.lembretesSequencia = typeof lido.lembretesSequencia === "number" &&
-                isFinite(lido.lembretesSequencia) && lido.lembretesSequencia >= 0
-                ? Math.floor(lido.lembretesSequencia) : 0;
-              estado.lembretesDatasGeradas = Array.isArray(lido.lembretesDatasGeradas)
-                ? lido.lembretesDatasGeradas.filter(dataValidaISO) : [];
+              var descartados = aplicarDadosLidos(lido);
               tinhaDados = true;
-              var descartados = cobLimpa.descartados + estLimpo.descartados + venLimpa.descartados;
               if (descartados > 0) {
+                var guardouParcial = guardarQuarentena(guardado);
+                if (!guardouParcial) bloqueioSobrescrita = true;
                 avisoCargaTexto = descartados + (descartados === 1
                   ? " registro guardado estava com problema e foi ignorado para o aplicativo abrir. "
                   : " registros guardados estavam com problema e foram ignorados para o aplicativo abrir. ") +
+                  (guardouParcial
+                    ? "Guardamos uma cópia do conteúdo original neste aparelho. "
+                    : "Não conseguimos guardar uma cópia do conteúdo original (armazenamento cheio ou bloqueado), " +
+                      "então nada será gravado por cima dele até você importar um backup ou confirmar apagar os exemplos. ") +
                   "Confira suas cobranças, estoque e vendas; se faltar algo, importe o último backup.";
               }
             }
@@ -1210,12 +1390,20 @@
         if (!Array.isArray(estado.estoque)) estado.estoque = [];
         if (!Array.isArray(estado.vendas)) estado.vendas = [];
         if (!Array.isArray(estado.lembretesDatasGeradas)) estado.lembretesDatasGeradas = [];
+        if (!Array.isArray(estado.lembretesCancelamentosPendentes)) estado.lembretesCancelamentosPendentes = [];
 
         function persistir() {
-          estado.salvoEm = new Date().toISOString();
           var status = $("status-salvo");
+          if (bloqueioSobrescrita) {
+            status.textContent = "Não gravei por cima dos dados originais: a cópia de segurança deles falhou. Importe um backup ou confirme apagar os exemplos.";
+            status.classList.add("erro");
+            return false;
+          }
+          estado.salvoEm = new Date().toISOString();
           try {
-            window.localStorage.setItem(CHAVE, JSON.stringify(estado));
+            var texto = JSON.stringify(estado);
+            window.localStorage.setItem(CHAVE, texto);
+            ultimoGravado = texto;
             var agora = new Date();
             var hh = ("0" + agora.getHours()).slice(-2);
             var mm = ("0" + agora.getMinutes()).slice(-2);
@@ -1227,6 +1415,125 @@
             status.classList.add("erro");
             return false;
           }
+        }
+
+        /* ---------- cópias de segurança (até 3, só neste aparelho) ----------
+           Guardadas em chave separada, fora do backup exportado. Criadas
+           antes de importar backup, apagar exemplos e restaurar cópia. */
+        function contagensDe(dados) {
+          return {
+            cobrancas: (dados.cobrancas || []).length,
+            vendas: (dados.vendas || []).length,
+            itens: (dados.estoque || []).length
+          };
+        }
+        function textoContagens(contagens) {
+          return plural(contagens.cobrancas, "cobrança", "cobranças") + ", " +
+            plural(contagens.vendas, "venda", "vendas") + " e " +
+            plural(contagens.itens, "item de estoque", "itens de estoque");
+        }
+        function retratoEstado() {
+          return JSON.parse(JSON.stringify({
+            exemplo: estado.exemplo,
+            cobrancas: estado.cobrancas,
+            estoque: estado.estoque || [],
+            vendas: estado.vendas || [],
+            ultimoBackupEm: estado.ultimoBackupEm,
+            lembrarBackupEm: estado.lembrarBackupEm,
+            lembretesCalendario: lembretesLigados(),
+            lembretesSequencia: estado.lembretesSequencia || 0,
+            lembretesDatasGeradas: estado.lembretesDatasGeradas || [],
+            lembretesCancelamentosPendentes: estado.lembretesCancelamentosPendentes || []
+          }));
+        }
+        function lerCopias() {
+          try {
+            var bruto = window.localStorage.getItem(CHAVE_COPIAS);
+            var lista = bruto ? JSON.parse(bruto) : [];
+            if (!Array.isArray(lista)) return [];
+            return lista.filter(function (copia) {
+              return copia && typeof copia.criadoEm === "string" && copia.dados &&
+                Array.isArray(copia.dados.cobrancas);
+            }).slice(0, 3);
+          } catch (e) { return []; }
+        }
+        function criarCopiaSeguranca(motivo) {
+          atualizarFlagExemplo();
+          var copia = {
+            id: novoId(),
+            criadoEm: new Date().toISOString(),
+            motivo: motivo || "",
+            dados: retratoEstado()
+          };
+          try {
+            var lista = [copia].concat(lerCopias()).slice(0, 3);
+            window.localStorage.setItem(CHAVE_COPIAS, JSON.stringify(lista));
+            var conferida = lerCopias();
+            var ok = conferida.length > 0 && conferida[0].id === copia.id;
+            if (ok) renderizarCopias();
+            return ok;
+          } catch (e) { return false; }
+        }
+        /* Se a cópia falhar (ex.: armazenamento cheio), só continua com
+           confirmação explícita de que vai sem cópia. */
+        function garantirCopiaOuConfirmar(motivo, acao) {
+          if (criarCopiaSeguranca(motivo)) return true;
+          return window.confirm(
+            "Não consegui guardar a cópia de segurança de como tudo está agora " +
+            "(armazenamento cheio ou bloqueado).\n\n" +
+            "Se continuar, " + acao + " SEM essa cópia para voltar atrás.\n\nContinuar mesmo assim?");
+        }
+        function formatarDataHora(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace("T", " às ");
+          function dois(n) { return (n < 10 ? "0" : "") + n; }
+          return dois(d.getDate()) + "/" + dois(d.getMonth() + 1) + "/" + d.getFullYear() +
+            " às " + dois(d.getHours()) + ":" + dois(d.getMinutes());
+        }
+        function renderizarCopias() {
+          var lista = $("lista-copias");
+          if (!lista) return;
+          var copias = lerCopias();
+          if (!copias.length) {
+            lista.innerHTML = '<p id="copias-vazio">Ainda não há nenhuma cópia de segurança guardada neste aparelho.</p>';
+            return;
+          }
+          lista.innerHTML = copias.map(function (copia, idx) {
+            return '<div class="copia-item"><div class="copia-info">' +
+              "<strong>" + escapar(formatarDataHora(copia.criadoEm)) + "</strong>" +
+              (copia.motivo ? " · " + escapar(copia.motivo) : "") + "<br>" +
+              escapar(textoContagens(contagensDe(copia.dados))) + "</div>" +
+              '<div class="botoes">' +
+              '<button type="button" class="btn-restaurar-copia" data-copia-restaurar="' + idx + '">Restaurar esta cópia</button>' +
+              '<button type="button" data-copia-baixar="' + idx + '">Baixar esta cópia</button>' +
+              "</div></div>";
+          }).join("");
+        }
+        function baixarJSON(objeto, nomeArquivo) {
+          var blob = new Blob([JSON.stringify(objeto, null, 2)], { type: "application/json;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = nomeArquivo;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        }
+        function backupDeDados(dados, exportadoEm) {
+          return {
+            aplicativo: "minhas-cobrancas",
+            versao: 7,
+            exportadoEm: exportadoEm || new Date().toISOString(),
+            exemplo: dados.exemplo,
+            cobrancas: dados.cobrancas,
+            estoque: dados.estoque || [],
+            vendas: dados.vendas || [],
+            lembretesCalendario: dados.lembretesCalendario,
+            lembretesSequencia: dados.lembretesSequencia || 0,
+            lembretesDatasGeradas: dados.lembretesDatasGeradas || [],
+            lembretesCancelamentosPendentes: dados.lembretesCancelamentosPendentes || []
+          };
         }
 
         var filtroAtual = "todas";
@@ -1244,6 +1551,30 @@
         var excluindoId = null;
         var exclusaoCobrancaPerguntaEstoque = false;
         var lembreteFechado = false;
+        /* Travas de duplo envio: um toque duplo não duplica registro. */
+        var enviandoCobranca = false, enviandoEstoque = false, enviandoVenda = false;
+        var enviandoPagamento = false, excluindoProcessado = false;
+        var pagandoExemploConfirmado = false, vendendoExemploConfirmado = false;
+        var modoParcelasAnterior = "iguais";
+        var avisoTrocaPersonalizado = "";
+        function confirmarExemploReal(acao) {
+          return window.confirm(
+            "Isso é um exemplo fictício.\n\nSe continuar, " + acao +
+            " e o registro vira real: ele NÃO será apagado ao apagar os exemplos e passa a entrar nas contas.\n\nContinuar?");
+        }
+        function focarAposAcao() {
+          var ativo = document.activeElement;
+          if (ativo && ativo !== document.body && document.contains(ativo)) return;
+          var alvo = abaAtual === "estoque" ? $("titulo-estoque") : $("titulo-lista");
+          if (alvo && !alvo.hidden) alvo.focus();
+          else $("btn-nova").focus();
+        }
+        function atualizarContadores() {
+          ["campo-cliente", "campo-estoque-nome", "campo-venda-comprador"].forEach(function (id) {
+            var contador = $("contador-" + id);
+            if (contador) contador.textContent = $(id).value.length + "/120 caracteres";
+          });
+        }
 
         function saldo(c) { return arredondar(c.valorTotal - c.valorPago); }
         function valorBaseDe(c) {
@@ -1359,6 +1690,7 @@
             (estado.estoque || []).some(function (i) { return !i.exemplo; }) ||
             (estado.vendas || []).some(function (v) { return !v.exemplo; });
           var dias = diasDesde(estado.ultimoBackupEm);
+          if (dias !== null && dias < 0) dias = 0;
           var adiado = estado.lembrarBackupEm && diferencaDias(estado.lembrarBackupEm) > 0;
           var deveAvisar = temDadosReais && !adiado && (dias === null || dias > 30);
           var aviso = $("aviso-backup");
@@ -1396,16 +1728,32 @@
             });
           });
           var datas = Object.keys(porData).sort();
-          var anteriores = Array.isArray(estado.lembretesDatasGeradas)
-            ? estado.lembretesDatasGeradas.filter(dataValidaISO) : [];
-          var canceladas = anteriores.filter(function (data) { return !porData[data]; });
+          var anteriores = datasLembreteSaneadas(estado.lembretesDatasGeradas);
+          var pendentes = datasLembreteSaneadas(estado.lembretesCancelamentosPendentes);
+          /* Cancelamento fica pendente e é reemitido em todo arquivo
+             seguinte: se um arquivo não for importado, o próximo ainda
+             cancela o evento fantasma. Sai da lista se a data voltar. */
+          var canceladas = datasLembreteSaneadas(anteriores.concat(pendentes))
+            .filter(function (data) { return !porData[data]; });
           if (!datas.length && !canceladas.length) {
             mostrarToast("Nenhum vencimento futuro para lembrar. Cadastre uma cobrança ou ligue o lembrete dela.");
             return;
           }
-          estado.lembretesSequencia = (estado.lembretesSequencia || 0) + 1;
+          var sequenciaAnterior = estado.lembretesSequencia || 0;
+          var datasAnteriores = estado.lembretesDatasGeradas;
+          var pendentesAnteriores = estado.lembretesCancelamentosPendentes;
+          estado.lembretesSequencia = Math.min(sequenciaAnterior + 1, LIMITE_SEQUENCIA);
           estado.lembretesDatasGeradas = datas;
+          estado.lembretesCancelamentosPendentes = canceladas;
           var salvou = persistir();
+          if (!salvou) {
+            /* Sem gravar, a sequência seria reutilizada: não gera arquivo. */
+            estado.lembretesSequencia = sequenciaAnterior;
+            estado.lembretesDatasGeradas = datasAnteriores;
+            estado.lembretesCancelamentosPendentes = pendentesAnteriores;
+            mostrarToast("Não consegui salvar neste aparelho, então não gerei o arquivo de lembretes. Exporte um backup e libere espaço.");
+            return;
+          }
           var agora = new Date();
           function dois(n) { return (n < 10 ? "0" : "") + n; }
           var carimbo = agora.getUTCFullYear() + dois(agora.getUTCMonth() + 1) + dois(agora.getUTCDate()) +
@@ -1451,8 +1799,7 @@
             (datas.length === 1 ? " dia de vencimento" : " dias de vencimento") +
             (canceladas.length ? " e " + canceladas.length +
               (canceladas.length === 1 ? " lembrete cancelado" : " lembretes cancelados") : "") +
-            ". Abra o arquivo baixado e confirme a importação no Calendário. Repita quando cadastrar cobrança nova ou alguém pagar." +
-            (salvou ? "" : " Atenção: não consegui guardar neste aparelho quais datas foram geradas.");
+            ". Abra o arquivo baixado e confirme a importação no Calendário. Repita quando cadastrar cobrança nova ou alguém pagar.";
           mostrarToast("Lembretes gerados. Abra o arquivo e confirme no Calendário.");
         }
 
@@ -1470,17 +1817,27 @@
              do valor da venda: é dinheiro recebido). Cobrança vinculada
              excluída contribui R$ 0 (não é à vista e nada foi comprovado). */
           var totalAVista = 0, totalParcelasPagas = 0, faltaReceber = 0, aguardando = 0;
+          var totalAguardandoCobranca = 0, qtdAguardandoCobranca = 0;
+          var cobrancasContadas = {};
           reaisVendidas.forEach(function (v) {
-            if (!v.cobrancaId) totalAVista += v.valorTotal; /* à vista: integral */
-            else {
+            if (!v.cobrancaId && v.aguardandoCobranca) {
+              /* Cobrança ainda não criada: fora do total até vincular ou
+                 confirmar que foi à vista. */
+              totalAguardandoCobranca += v.valorTotal;
+              qtdAguardandoCobranca++;
+            } else if (!v.cobrancaId) totalAVista += v.valorTotal; /* à vista: integral */
+            else if (!cobrancasContadas[v.cobrancaId]) {
+              /* Cobrança compartilhada por várias vendas conta uma vez só. */
+              cobrancasContadas[v.cobrancaId] = true;
               var vinculada = estado.cobrancas.find(function (c) { return c.id === v.cobrancaId; });
-              if (vinculada) {
+              if (vinculada && !vinculada.exemplo) {
                 totalParcelasPagas += vinculada.valorPago;
                 if (saldo(vinculada) > 0) { faltaReceber += saldo(vinculada); aguardando++; }
               }
-              /* cobrança excluída: contribui R$ 0 */
+              /* cobrança excluída ou de exemplo: contribui R$ 0 */
             }
           });
+          totalAguardandoCobranca = arredondar(totalAguardandoCobranca);
           totalAVista = arredondar(totalAVista);
           totalParcelasPagas = arredondar(totalParcelasPagas);
           faltaReceber = arredondar(faltaReceber);
@@ -1490,12 +1847,13 @@
             ? plural(reaisVendidas.length, "venda real", "vendas reais") +
               " · à vista " + reais(totalAVista) +
               " · parcelas já pagas " + reais(totalParcelasPagas) +
-              (faltaReceber > 0 ? " · falta receber " + reais(faltaReceber) : "")
+              (faltaReceber > 0 ? " · falta receber " + reais(faltaReceber) : "") +
+              (qtdAguardandoCobranca
+                ? " · aguardando cobrança " + reais(totalAguardandoCobranca) + " (fora do total)" : "")
             : "Nenhuma venda ainda";
-          var buscaVenda = normalizarTexto($("busca-estoque").value.trim());
+          var buscaVenda = $("busca-estoque").value.trim();
           var vendas = todas.filter(function (v) {
-            if (!buscaVenda) return true;
-            return normalizarTexto(v.nomeBem + " " + v.comprador).indexOf(buscaVenda) >= 0;
+            return combinaBusca(buscaVenda, v.nomeBem + " " + v.comprador);
           });
           $("subtitulo-vendas").textContent = reaisVendidas.length
             ? "No total vendido (" + reais(totalVendido) + ") entra só o já recebido: " +
@@ -1504,6 +1862,10 @@
                 ? " Falta receber " + reais(faltaReceber) + " de " +
                   plural(aguardando, "venda parcelada", "vendas parceladas") +
                   " (fora do total)."
+                : "") +
+              (qtdAguardandoCobranca
+                ? " " + plural(qtdAguardandoCobranca, "venda aguardando cobrança está", "vendas aguardando cobrança estão") +
+                  " fora do total (" + reais(totalAguardandoCobranca) + ") até criar a cobrança ou confirmar que foi à vista."
                 : "") +
               " Venda de exemplo não entra na conta." +
               (buscaVenda ? " Mostrando só as vendas que combinam com a busca." : "")
@@ -1557,6 +1919,9 @@
                     ? "O item não voltou ao estoque (você escolheu assim ao excluir a cobrança). "
                     : "") +
                 'Se ainda falta receber, toque em “Criar cobrança”.</div>';
+            } else if (v.aguardandoCobranca) {
+              vinculo = '<div class="vinculo-venda"><strong>Aguardando cobrança.</strong> ' +
+                'Esta venda ainda não entra no Total vendido. Crie a cobrança ou, se o comprador pagou tudo, confirme que foi à vista.</div>';
             } else {
               vinculo = '<div class="vinculo-venda">Sem cobrança vinculada (venda à vista ou cobrança não criada).</div>';
             }
@@ -1564,12 +1929,16 @@
             if (!cobranca) {
               botoes += '<button type="button" class="btn btn-pagar" data-acao-venda="criar-cobranca" data-id="' +
                 escapar(v.id) + '">Criar cobrança</button>';
+              if (v.aguardandoCobranca) {
+                botoes += '<button type="button" class="btn" data-acao-venda="confirmar-a-vista" data-id="' +
+                  escapar(v.id) + '">Confirmar que foi à vista</button>';
+              }
             }
             botoes += '<button type="button" class="btn" data-acao-venda="editar" data-id="' +
               escapar(v.id) + '">Editar venda</button>' +
               '<button type="button" class="btn btn-excluir" data-acao-venda="excluir" data-id="' +
               escapar(v.id) + '">Excluir venda</button></div>';
-            return '<article class="venda"><div class="cabeca"><div><h3>' + escapar(v.nomeBem) + "</h3>" +
+            return '<article class="venda" data-venda-card="' + escapar(v.id) + '"><div class="cabeca"><div><h3>' + escapar(v.nomeBem) + "</h3>" +
               '<p class="detalhe-venda">' + plural(v.quantidade, "unidade", "unidades") +
               " para <strong>" + escapar(v.comprador) + "</strong> em " + formatarData(v.data) + "</p></div>" +
               '<span class="valor-venda">' + reais(v.valorTotal) + "</span></div>" + vinculo + botoes + "</article>";
@@ -1579,34 +1948,40 @@
         function renderizarEstoque() {
           renderizarVendas();
           var itens = estado.estoque || [];
+          var itensReais = itens.filter(function (i) { return !i.exemplo; });
+          var temExemploEstoque = itens.length !== itensReais.length;
           var totalUnidades = 0, totalValor = 0, semEstoque = 0, semValor = 0;
-          itens.forEach(function (i) {
+          itensReais.forEach(function (i) {
             totalUnidades += i.quantidade;
             totalValor += i.quantidade * (i.valorUnitario || 0);
             if (i.quantidade === 0) semEstoque++;
             if (i.quantidade > 0 && !(i.valorUnitario > 0)) semValor++;
           });
           $("estoque-valor-total").textContent = reais(totalValor);
-          $("estoque-valor-detalhe").textContent = itens.length
+          $("estoque-valor-detalhe").textContent = itensReais.length
             ? plural(totalUnidades, "unidade guardada", "unidades guardadas") +
-              (semValor ? " · " + plural(semValor, "item sem valor não entra", "itens sem valor não entram") + " no total" : "")
-            : "Nada guardado ainda";
-          $("estoque-qtd-bens").textContent = String(itens.length);
-          $("estoque-qtd-detalhe").textContent = itens.length
-            ? plural(itens.length, "tipo de item", "tipos de item") : "Nenhum item cadastrado";
+              (semValor ? " · " + plural(semValor, "item sem valor não entra", "itens sem valor não entram") + " no total" : "") +
+              (temExemploEstoque ? " · sem os exemplos" : "")
+            : (temExemploEstoque ? "Só exemplos; fora do total" : "Nada guardado ainda");
+          $("estoque-qtd-bens").textContent = String(itensReais.length);
+          $("estoque-qtd-detalhe").textContent = itensReais.length
+            ? plural(itensReais.length, "tipo de item", "tipos de item") +
+              (temExemploEstoque ? " · sem os exemplos" : "")
+            : (temExemploEstoque ? "Só itens de exemplo" : "Nenhum item cadastrado");
           $("estoque-sem").textContent = String(semEstoque);
           $("estoque-sem-detalhe").textContent = semEstoque
             ? plural(semEstoque, "item acabou", "itens acabaram") : "Nada em falta";
 
-          var busca = normalizarTexto($("busca-estoque").value.trim());
+          var busca = $("busca-estoque").value.trim();
           var visiveis = itens.filter(function (i) {
-            return !busca || normalizarTexto(i.nome + " " + (i.observacoes || "")).indexOf(busca) >= 0;
+            return combinaBusca(busca, i.nome + " " + (i.observacoes || ""));
           }).sort(function (a, b) {
             if ((a.quantidade === 0) !== (b.quantidade === 0)) return a.quantidade === 0 ? 1 : -1;
             return a.nome.localeCompare(b.nome, "pt-BR");
           });
           $("subtitulo-estoque").textContent = visiveis.length
-            ? "Mostrando " + plural(visiveis.length, "item", "itens") + (busca ? " que combinam com a busca." : ".")
+            ? "Mostrando " + plural(visiveis.length, "item", "itens") +
+              (busca ? (visiveis.length === 1 ? " que combina com a busca." : " que combinam com a busca.") : ".")
             : "";
           var lista = $("lista-estoque");
           if (!visiveis.length) {
@@ -1618,7 +1993,8 @@
           }
           lista.innerHTML = visiveis.map(function (i) {
             var total = arredondar(i.quantidade * (i.valorUnitario || 0));
-            var html = '<article class="item-estoque' + (i.quantidade === 0 ? " sem-estoque" : "") + '">';
+            var html = '<article class="item-estoque' + (i.quantidade === 0 ? " sem-estoque" : "") +
+              '" data-estoque-card="' + escapar(i.id) + '">';
             html += '<div class="cabeca"><div><h3>' + escapar(i.nome) + "</h3>";
             html += '<p class="detalhe-estoque">' +
               (i.valorUnitario > 0 ? reais(i.valorUnitario) + " cada" : "Sem valor cadastrado") + "</p></div>";
@@ -1645,9 +2021,12 @@
         function aplicarAba(aba) {
           abaAtual = aba === "estoque" ? "estoque" : "cobrancas";
           document.querySelectorAll(".abas button").forEach(function (b) {
-            b.setAttribute("aria-selected", b.getAttribute("data-aba") === abaAtual ? "true" : "false");
+            var selecionada = b.getAttribute("data-aba") === abaAtual;
+            b.setAttribute("aria-selected", selecionada ? "true" : "false");
+            b.tabIndex = selecionada ? 0 : -1;
           });
           var emEstoque = abaAtual === "estoque";
+          $("painel-cobrancas").hidden = emEstoque;
           $("resumo-cobrancas").hidden = emEstoque;
           $("busca-cobrancas").hidden = emEstoque;
           $("filtros-cobrancas").hidden = emEstoque;
@@ -1673,7 +2052,9 @@
 
           var totalReceber = 0, totalAtrasado = 0, totalHoje = 0, totalRecebido = 0;
           var qtdPendentes = 0, qtdAtrasadas = 0, qtdHoje = 0, qtdPagas = 0, qtdParciais = 0;
+          var temExemploCobranca = estado.cobrancas.some(function (c) { return c.exemplo; });
           estado.cobrancas.forEach(function (c) {
+            if (c.exemplo) return; /* resumos só com cobranças reais */
             totalRecebido += c.valorPago;
             if (c.valorPago > 0 && saldo(c) > 0) qtdParciais++;
             var s = situacao(c);
@@ -1686,7 +2067,8 @@
           });
 
           $("resumo-total").textContent = reais(totalReceber);
-          $("resumo-total-detalhe").textContent = qtdPendentes ? plural(qtdPendentes, "cobrança em aberto", "cobranças em aberto") : "Nada em aberto";
+          $("resumo-total-detalhe").textContent = (qtdPendentes ? plural(qtdPendentes, "cobrança em aberto", "cobranças em aberto") : "Nada em aberto") +
+            (temExemploCobranca ? " · sem os exemplos" : "");
           $("resumo-atrasado").textContent = reais(totalAtrasado);
           $("resumo-atrasado-detalhe").textContent = qtdAtrasadas
             ? plural(qtdAtrasadas, "cobrança atrasada", "cobranças atrasadas") + " · só parcelas vencidas"
@@ -1698,7 +2080,8 @@
           $("resumo-recebido").textContent = reais(totalRecebido);
           $("resumo-recebido-detalhe").textContent =
             (qtdPagas ? plural(qtdPagas, "cobrança quitada", "cobranças quitadas") : "Nenhuma quitada ainda") +
-            (qtdParciais ? " · inclui pagamentos parciais" : "");
+            (qtdParciais ? " · inclui pagamentos parciais" : "") +
+            (temExemploCobranca ? " · sem os exemplos" : "");
 
           /* lembrete ao abrir */
           var lembrete = $("lembrete");
@@ -1716,10 +2099,10 @@
           }
 
           /* lista filtrada */
-          var busca = normalizarTexto($("busca").value.trim());
+          var busca = $("busca").value.trim();
           var visiveis = estado.cobrancas.filter(function (c) {
-            if (busca && normalizarTexto(c.cliente + " " + (c.descricao || "") + " " +
-                (c.telefone || "") + " " + (c.observacoes || "")).indexOf(busca) < 0) return false;
+            if (!combinaBusca(busca, c.cliente + " " + (c.descricao || "") + " " +
+                (c.telefone || "") + " " + (c.observacoes || ""))) return false;
             var s = situacao(c);
             if (filtroAtual === "atrasadas") return s === "atrasada";
             if (filtroAtual === "hoje") return s === "hoje";
@@ -1746,7 +2129,8 @@
           };
           $("titulo-lista").textContent = titulos[filtroAtual];
           $("subtitulo-lista").textContent = visiveis.length
-            ? "Mostrando " + plural(visiveis.length, "cobrança", "cobranças") + (busca ? " que combinam com a busca." : ".")
+            ? "Mostrando " + plural(visiveis.length, "cobrança", "cobranças") +
+              (busca ? (visiveis.length === 1 ? " que combina com a busca." : " que combinam com a busca.") : ".")
             : "";
 
           var lista = $("lista");
@@ -1793,12 +2177,19 @@
                   (c.jurosTipo === "compostos" ? "compostos" : "simples") + " de " +
                   String(c.jurosPercentual).replace(".", ",") + "% por parcela (" + reais(jurosValor) + "). "
                 : "";
-              var textoParcelas = c.modoParcelas === "personalizado"
-                ? qtdParcelas + " parcelas personalizadas, " + analise.qtdPagas + " já pagas."
-                : qtdParcelas + " parcelas de " + reais(analise.parcelas[0].valor) +
-                  (analise.parcelas[qtdParcelas - 1].valor !== analise.parcelas[0].valor
-                    ? " (última de " + reais(analise.parcelas[qtdParcelas - 1].valor) + ")" : "") +
-                  ", " + analise.qtdPagas + " já pagas.";
+              var textoParcelas;
+              if (c.modoParcelas === "personalizado") {
+                textoParcelas = qtdParcelas + " parcelas personalizadas, " + analise.qtdPagas + " já pagas.";
+              } else {
+                var contagemValores = {};
+                analise.parcelas.forEach(function (parcela) {
+                  contagemValores[parcela.valor] = (contagemValores[parcela.valor] || 0) + 1;
+                });
+                var valoresDistintos = Object.keys(contagemValores);
+                textoParcelas = qtdParcelas + " parcelas: " + valoresDistintos.map(function (valor) {
+                  return contagemValores[valor] + " de " + reais(Number(valor));
+                }).join(" e ") + ", " + analise.qtdPagas + " já pagas.";
+              }
               html += '<p class="parcelas-resumo">' + textoJuros + textoParcelas + "</p>";
               html += '<details class="parcelas"><summary>Ver as parcelas</summary>';
               analise.parcelas.forEach(function (p) {
@@ -1818,11 +2209,22 @@
             }
             if (c.observacoes) html += '<p class="obs">' + escapar(c.observacoes) + "</p>";
             if (c.historico && c.historico.length) {
-              var ultimo = c.historico[c.historico.length - 1];
-              html += ultimo.ajuste
-                ? '<p class="historico">Último ajuste: “já pagou” passou para ' + reais(c.valorPago) +
-                  " em " + formatarData(ultimo.data) + ".</p>"
-                : '<p class="historico">Último pagamento: ' + reais(ultimo.valor) + " em " + formatarData(ultimo.data) + ".</p>";
+              var porData = c.historico.map(function (h, idx) { return { h: h, idx: idx }; })
+                .sort(function (a, b) {
+                  return a.h.data !== b.h.data ? (a.h.data < b.h.data ? -1 : 1) : a.idx - b.idx;
+                }).map(function (par) { return par.h; });
+              var pagamentos = porData.filter(function (h) { return !h.ajuste; });
+              var ajustes = porData.filter(function (h) { return h.ajuste; });
+              if (pagamentos.length) {
+                var ultimoPagamento = pagamentos[pagamentos.length - 1];
+                html += '<p class="historico">Último pagamento: ' + reais(ultimoPagamento.valor) +
+                  " em " + formatarData(ultimoPagamento.data) + ".</p>";
+              }
+              if (ajustes.length) {
+                var ultimoAjuste = ajustes[ajustes.length - 1];
+                html += '<p class="historico">Último ajuste: “já pagou” passou para ' + reais(c.valorPago) +
+                  " em " + formatarData(ultimoAjuste.data) + ".</p>";
+              }
             }
             if (s === "paga") {
               html += '<div class="pago-completo">Pago por completo</div>';
@@ -1882,8 +2284,11 @@
         function fecharModais() {
           document.querySelectorAll(".fundo-modal").forEach(function (m) { m.classList.remove("aberto"); });
           if (focoAnteriorModal && document.contains(focoAnteriorModal) &&
-              typeof focoAnteriorModal.focus === "function") {
+              typeof focoAnteriorModal.focus === "function" &&
+              !(focoAnteriorModal.closest && focoAnteriorModal.closest("[hidden]"))) {
             focoAnteriorModal.focus();
+          } else {
+            focarAposAcao();
           }
           focoAnteriorModal = null;
         }
@@ -1893,7 +2298,21 @@
           if (modal.querySelector("form") && retratarFormulario(modal) !== retratoModal) {
             if (!window.confirm("Descartar o que você digitou neste formulário?")) return;
           }
+          var vendaAguardando = modal.id === "modal-formulario" && vendaAguardandoCobrancaId
+            ? estado.vendas.find(function (v) { return v.id === vendaAguardandoCobrancaId; })
+            : null;
+          vendaAguardandoCobrancaId = null;
           fecharModais();
+          if (vendaAguardando && !vendaAguardando.cobrancaId) {
+            /* Cancelar não vira à vista fantasma: a venda fica aguardando
+               cobrança, fora do Total vendido, até decidir na aba Estoque. */
+            vendaAguardando.aguardandoCobranca = true;
+            marcarAlterado();
+            aplicarAba("estoque");
+            revelarVenda(vendaAguardando.id);
+            mostrarToast("Cobrança não criada. A venda de " + vendaAguardando.nomeBem +
+              " ficou aguardando cobrança e fora do Total vendido. Crie a cobrança ou confirme que foi à vista.");
+          }
         }
         document.querySelectorAll("[data-fechar]").forEach(function (botao) {
           botao.addEventListener("click", tentarFecharModal);
@@ -1921,6 +2340,7 @@
         });
 
         function mostrarErro(id, mensagem, campoId) {
+          enviandoCobranca = enviandoEstoque = enviandoVenda = enviandoPagamento = false;
           var caixa = $(id);
           caixa.textContent = mensagem;
           caixa.classList.add("visivel");
@@ -1935,21 +2355,28 @@
           if (evento.target && evento.target.removeAttribute) {
             evento.target.removeAttribute("aria-invalid");
           }
+          /* Corrigir um campo limpa o banner de erro velho do formulário. */
+          var modal = modalAberto();
+          if (modal && evento.target && modal.contains(evento.target)) {
+            var caixaErro = modal.querySelector(".erro.visivel");
+            if (caixaErro) caixaErro.classList.remove("visivel");
+          }
+          atualizarContadores();
         });
         function revelarCobranca(id) {
           var cobranca = estado.cobrancas.find(function (c) { return c.id === id; });
           if (!cobranca) { renderizar(); return; }
-          var busca = normalizarTexto($("busca").value.trim());
-          var combinaBusca = !busca || normalizarTexto(cobranca.cliente + " " +
+          var busca = $("busca").value.trim();
+          var combina = combinaBusca(busca, cobranca.cliente + " " +
             (cobranca.descricao || "") + " " + (cobranca.telefone || "") + " " +
-            (cobranca.observacoes || "")).indexOf(busca) >= 0;
+            (cobranca.observacoes || ""));
           var sit = situacao(cobranca);
           var combinaFiltro = filtroAtual === "todas" ||
             (filtroAtual === "atrasadas" && sit === "atrasada") ||
             (filtroAtual === "hoje" && sit === "hoje") ||
             (filtroAtual === "a-vencer" && sit === "a-vencer") ||
             (filtroAtual === "pagas" && sit === "paga");
-          if (!combinaBusca) $("busca").value = "";
+          if (!combina) $("busca").value = "";
           if (!combinaFiltro) {
             filtroAtual = "todas";
             document.querySelectorAll(".filtros button").forEach(function (b) {
@@ -1968,8 +2395,43 @@
           }
         }
 
+        function destacarCartao(seletor, id) {
+          var cartao = null;
+          document.querySelectorAll(seletor).forEach(function (el) {
+            if (el.getAttribute(seletor.indexOf("estoque") >= 0 ? "data-estoque-card" : "data-venda-card") === id) cartao = el;
+          });
+          if (cartao) {
+            cartao.scrollIntoView({ behavior: "smooth", block: "center" });
+            cartao.classList.add("destacada");
+            setTimeout(function () { cartao.classList.remove("destacada"); }, 3000);
+          }
+          return cartao;
+        }
+        function revelarItem(id) {
+          var item = estado.estoque.find(function (i) { return i.id === id; });
+          if (!item) { renderizarEstoque(); return; }
+          if (!combinaBusca($("busca-estoque").value.trim(),
+              item.nome + " " + (item.observacoes || ""))) {
+            $("busca-estoque").value = "";
+          }
+          renderizarEstoque();
+          destacarCartao("[data-estoque-card]", id);
+        }
+        function revelarVenda(id) {
+          var venda = estado.vendas.find(function (v) { return v.id === id; });
+          if (!venda) { renderizarEstoque(); return; }
+          if (!combinaBusca($("busca-estoque").value.trim(),
+              venda.nomeBem + " " + venda.comprador)) {
+            $("busca-estoque").value = "";
+          }
+          renderizarEstoque();
+          destacarCartao("[data-venda-card]", id);
+        }
+
         /* ---------- adicionar / editar ---------- */
         function abrirFormulario(cobranca, prefill) {
+          enviandoCobranca = false;
+          avisoTrocaPersonalizado = "";
           editandoId = cobranca ? cobranca.id : null;
           vendaAguardandoCobrancaId = !cobranca && prefill && prefill.vendaId ? prefill.vendaId : null;
           $("titulo-formulario").textContent = cobranca ? "Editar cobrança" : prefill ? "Cobrança da venda" : "Nova cobrança";
@@ -1997,7 +2459,9 @@
           if (cobranca && cobranca.modoParcelas === "personalizado") {
             montarParcelasPersonalizadas(parcelasAtuais);
           }
+          modoParcelasAnterior = $("campo-modo-parcelas").value;
           atualizarPreviaParcelas();
+          atualizarContadores();
           abrirModal("modal-formulario");
           $("campo-cliente").focus();
         }
@@ -2016,9 +2480,11 @@
             return '<div class="parcela-campo">' +
               '<label for="parcela-valor-' + p.numero + '">Parcela ' + p.numero + "</label>" +
               '<input id="parcela-valor-' + p.numero + '" class="parcela-valor" type="text" inputmode="decimal" autocomplete="off" value="' +
-                String(p.valor).replace(".", ",") + '" aria-label="Valor da parcela ' + p.numero + ' em reais" />' +
-              '<input class="parcela-data" type="date" value="' + p.vencimento +
-                '" aria-label="Vencimento da parcela ' + p.numero + '" />' +
+                String(p.valor).replace(".", ",") + '" aria-label="Valor da parcela ' + p.numero + ' em reais"' +
+                (p.editada ? ' data-editada="1"' : "") + ' />' +
+              '<input id="parcela-data-' + p.numero + '" class="parcela-data" type="date" value="' + p.vencimento +
+                '" aria-label="Vencimento da parcela ' + p.numero + '"' +
+                (p.editada ? ' data-editada="1"' : "") + ' />' +
               "</div>";
           }).join("");
         }
@@ -2030,7 +2496,8 @@
             parcelas.push({
               numero: i + 1,
               valor: lerDinheiro(valores[i].value),
-              vencimento: datas[i] ? datas[i].value : ""
+              vencimento: datas[i] ? datas[i].value : "",
+              editada: !!(valores[i].dataset.editada || (datas[i] && datas[i].dataset.editada))
             });
           }
           return parcelas;
@@ -2051,10 +2518,14 @@
             if (!isFinite(totalCalculado) || totalCalculado > LIMITE_VALOR) {
               return { limiteExcedido: "total" };
             }
+            var parcelasIguais = dividirEmParcelas(totalCalculado, qtd, primeiro);
+            if (parcelasIguais.some(function (parcela) { return !dataValidaISO(parcela.vencimento); })) {
+              return { limiteExcedido: "data" };
+            }
             return { principal: principal, juros: juros, tipo: tipo, modo: modo, qtd: qtd,
                      total: totalCalculado,
                      parcelasPequenas: Math.round(totalCalculado * 100) < qtd,
-                     parcelas: dividirEmParcelas(totalCalculado, qtd, primeiro) };
+                     parcelas: parcelasIguais };
           }
           /* Personalizado: o total é a soma das parcelas; valor sem juros é
              só referência (pode ficar vazio) e juros/vencimento geral não valem. */
@@ -2063,7 +2534,9 @@
           var iguaisBase = dividirEmParcelas(referencia > 0 ? referencia : qtd, qtd, primeiro);
           var atuais = lerParcelasPersonalizadas();
           atuais.forEach(function (parcela, idx) {
-            if (parcela.valor > 0 || parcela.vencimento) {
+            /* Só o que foi digitado (ou veio da cobrança editada) é guardado:
+               parcela automática apagada não ressuscita inventada. */
+            if (parcela.editada && (parcela.valor > 0 || parcela.vencimento)) {
               parcelasPersonalizadasGuardadas[idx] = parcela;
             }
           });
@@ -2072,7 +2545,7 @@
             for (var i = 0; i < qtd; i++) {
               var guardada = parcelasPersonalizadasGuardadas[i];
               novas.push(guardada && guardada.valor > 0 && guardada.vencimento
-                ? { numero: i + 1, valor: guardada.valor, vencimento: guardada.vencimento }
+                ? { numero: i + 1, valor: guardada.valor, vencimento: guardada.vencimento, editada: true }
                 : iguaisBase[i]);
             }
             montarParcelasPersonalizadas(novas);
@@ -2096,6 +2569,32 @@
         function atualizarPreviaParcelas() {
           var modo = $("campo-modo-parcelas").value;
           var personalizado = modo === "personalizado";
+          if (modoParcelasAnterior === "iguais" && personalizado) {
+            /* Trocar para personalizado não descarta os juros em silêncio:
+               as parcelas já vêm divididas do total com juros. */
+            var principalTroca = lerDinheiro($("campo-valor").value);
+            var qtdTroca = lerQtdParcelas();
+            var jurosTroca = lerJuros();
+            if (principalTroca > 0 && qtdTroca >= 1 && qtdTroca <= 60 &&
+                !isNaN(jurosTroca) && jurosTroca >= 0 && jurosTroca <= LIMITE_JUROS) {
+              var totalTroca = calcularTotalComJuros(principalTroca, jurosTroca,
+                $("campo-juros-tipo").value, qtdTroca);
+              if (totalTroca <= LIMITE_VALOR) {
+                parcelasPersonalizadasGuardadas = dividirEmParcelas(totalTroca, qtdTroca,
+                  $("campo-vencimento").value || hojeISO()).map(function (parcela) {
+                    parcela.editada = true;
+                    return parcela;
+                  });
+                $("lista-parcelas-personalizadas").innerHTML = "";
+                avisoTrocaPersonalizado = jurosTroca > 0
+                  ? "Você trocou para parcelas personalizadas: elas já vêm com os juros incluídos " +
+                    "(total de " + reais(totalTroca) + "). Confira cada valor abaixo. "
+                  : "";
+              }
+            }
+          }
+          if (!personalizado) avisoTrocaPersonalizado = "";
+          modoParcelasAnterior = modo;
           $("parcelas-personalizadas").hidden = !personalizado;
           $("campo-juros-wrap").hidden = personalizado;
           $("campo-juros-tipo-wrap").hidden = personalizado;
@@ -2114,14 +2613,32 @@
           if (calc && calc.limiteExcedido) {
             previa.innerHTML = calc.limiteExcedido === "juros"
               ? "Juros acima de " + LIMITE_JUROS + "% por parcela não são aceitos. Confira o número digitado."
-              : "Valor acima do limite de " + reais(LIMITE_VALOR) + " não é aceito. Confira se não digitou zeros a mais.";
+              : calc.limiteExcedido === "data"
+                ? "A última parcela passaria do ano 2200. Confira o vencimento da 1ª parcela e a quantidade de parcelas."
+                : "Valor acima do limite de " + reais(LIMITE_VALOR) + " não é aceito. Confira se não digitou zeros a mais.";
             return;
           }
           if (!calc) {
-            previa.innerHTML = personalizado
-              ? "Confira a quantidade de parcelas (número inteiro de 1 a 60) e o valor de cada parcela abaixo."
-              : "Preencha o valor sem juros, a quantidade de parcelas (número inteiro de 1 a 60) e os juros para ver o cálculo aqui. Exemplo de valor: 1.500 ou 1500,50.";
+            var jurosTexto = $("campo-juros").value.trim();
+            previa.innerHTML = /^\d{1,3}(\.\d{3})+$/.test(jurosTexto.replace(/%$/, ""))
+              ? "Juros “" + escapar(jurosTexto) + "” é ambíguo: é 1% ou 1000%? Para 1%, digite 1; para mil por cento, digite 1000 sem ponto."
+              : personalizado
+                ? "Confira a quantidade de parcelas (número inteiro de 1 a 60) e o valor de cada parcela abaixo."
+                : "Preencha o valor sem juros, a quantidade de parcelas (número inteiro de 1 a 60) e os juros para ver o cálculo aqui. Exemplo de valor: 1.500 ou 1500,50. Valores têm no máximo centavos (ex.: 10,50).";
             return;
+          }
+          if (personalizado && calc.parcelasBrutas) {
+            var invalidas = [];
+            calc.parcelasBrutas.forEach(function (parcela, idx) {
+              if (!(parcela.valor > 0) || !dataValidaISO(parcela.vencimento)) invalidas.push(idx + 1);
+            });
+            if (invalidas.length) {
+              previa.innerHTML = avisoTrocaPersonalizado +
+                "Confira a parcela " + invalidas.join(", ") +
+                ": cada parcela precisa de valor maior que zero (no máximo centavos) e vencimento válido. " +
+                "Ela não entra na soma enquanto estiver assim.";
+              return;
+            }
           }
           if (calc.parcelasPequenas) {
             previa.innerHTML = "O total (" + reais(calc.total) + ") é pequeno demais para " + calc.qtd +
@@ -2130,7 +2647,7 @@
           }
           var jurosValor = arredondar(calc.total - calc.principal);
           if (personalizado) {
-            previa.innerHTML = "Total a receber: <strong>" + reais(calc.total) + "</strong>, que é a soma das " +
+            previa.innerHTML = avisoTrocaPersonalizado + "Total a receber: <strong>" + reais(calc.total) + "</strong>, que é a soma das " +
               calc.qtd + " parcelas abaixo (elas serão guardadas em ordem de vencimento)." +
               (calc.principal > 0
                 ? " Referência sem juros: " + reais(calc.principal) +
@@ -2162,42 +2679,66 @@
           $(id).addEventListener("input", atualizarPreviaParcelas);
           $(id).addEventListener("change", atualizarPreviaParcelas);
         });
-        $("lista-parcelas-personalizadas").addEventListener("input", atualizarPreviaParcelas);
+        $("lista-parcelas-personalizadas").addEventListener("input", function (evento) {
+          if (evento.target && evento.target.dataset) evento.target.dataset.editada = "1";
+          atualizarPreviaParcelas();
+        });
 
         $("formulario").addEventListener("submit", function (evento) {
           evento.preventDefault();
-          var cliente = $("campo-cliente").value.trim();
+          if (enviandoCobranca) return;
+          enviandoCobranca = true;
+          var cliente = limparTexto($("campo-cliente").value, LIMITE_NOME).trim();
           var pagoTexto = $("campo-pago").value.trim();
           var pago = pagoTexto ? lerDinheiro(pagoTexto) : 0;
           var vencimento = $("campo-vencimento").value;
           var calc = calcularParcelasDoFormulario();
 
           if (!cliente) return mostrarErro("erro-formulario", "Falta o nome do cliente.", "campo-cliente");
+          var jurosDigitado = $("campo-juros").value.trim().replace(/%$/, "");
+          if ($("campo-modo-parcelas").value !== "personalizado" && /^\d{1,3}(\.\d{3})+$/.test(jurosDigitado)) {
+            return mostrarErro("erro-formulario",
+              "Juros “" + jurosDigitado + "” é ambíguo: é 1% ou 1000%? Para 1%, digite 1; para mil por cento, digite 1000 sem ponto.",
+              "campo-juros");
+          }
           if (calc && calc.limiteExcedido) {
             return mostrarErro("erro-formulario",
               calc.limiteExcedido === "juros"
                 ? "Juros acima de " + LIMITE_JUROS + "% por parcela não são aceitos. Confira o número digitado."
-                : "Valor acima do limite de " + reais(LIMITE_VALOR) + " não é aceito. Confira se não digitou zeros a mais.",
-              calc.limiteExcedido === "juros" ? "campo-juros" : "campo-valor");
+                : calc.limiteExcedido === "data"
+                  ? "A última parcela passaria do ano 2200. Confira o vencimento da 1ª parcela e a quantidade de parcelas."
+                  : "Valor acima do limite de " + reais(LIMITE_VALOR) + " não é aceito. Confira se não digitou zeros a mais.",
+              calc.limiteExcedido === "juros" ? "campo-juros"
+                : calc.limiteExcedido === "data" ? "campo-vencimento" : "campo-valor");
           }
-          if (!calc) return mostrarErro("erro-formulario", "Confira o valor sem juros, a quantidade de parcelas (número inteiro de 1 a 60, sem vírgula) e os juros. Exemplo: valor 1.500, 3 parcelas, juros 10.", "campo-valor");
-          if (calc.parcelasPequenas) return mostrarErro("erro-formulario", "O total é pequeno demais para essa quantidade de parcelas: cada parcela precisa ser de pelo menos R$ 0,01. Diminua as parcelas ou aumente o valor.");
+          if (!calc) return mostrarErro("erro-formulario", "Confira o valor sem juros (no máximo centavos, ex.: 1500,50), a quantidade de parcelas (número inteiro de 1 a 60, sem vírgula) e os juros. Exemplo: valor 1.500, 3 parcelas, juros 10.", "campo-valor");
+          if (calc.parcelasPequenas) return mostrarErro("erro-formulario", "O total é pequeno demais para essa quantidade de parcelas: cada parcela precisa ser de pelo menos R$ 0,01. Diminua as parcelas ou aumente o valor.", "campo-qtd-parcelas");
           if (isNaN(pago) || pago > LIMITE_VALOR) return mostrarErro("erro-formulario", "Confira o valor que já foi pago. Exemplo: 500.", "campo-pago");
           if (calc.modo !== "personalizado" && !dataValidaISO(vencimento)) {
             return mostrarErro("erro-formulario", "Falta o vencimento da 1ª parcela.", "campo-vencimento");
           }
-          if (calc.modo === "personalizado" && (calc.parcelasBrutas || calc.parcelas).some(function (p) {
-            return !(p.valor > 0) || !dataValidaISO(p.vencimento);
-          })) {
-            return mostrarErro("erro-formulario", "Confira o valor e a data de cada parcela personalizada.");
+          if (calc.modo === "personalizado") {
+            var brutas = calc.parcelasBrutas || calc.parcelas;
+            for (var idxParcela = 0; idxParcela < brutas.length; idxParcela++) {
+              if (!(brutas[idxParcela].valor > 0)) {
+                return mostrarErro("erro-formulario",
+                  "Confira o valor da parcela " + (idxParcela + 1) + " (maior que zero, no máximo centavos).",
+                  "parcela-valor-" + (idxParcela + 1));
+              }
+              if (!dataValidaISO(brutas[idxParcela].vencimento)) {
+                return mostrarErro("erro-formulario",
+                  "Confira o vencimento da parcela " + (idxParcela + 1) + ".",
+                  "parcela-data-" + (idxParcela + 1));
+              }
+            }
           }
           if (pago > calc.total) return mostrarErro("erro-formulario", "O valor já pago não pode ser maior que o total (" + reais(calc.total) + ").", "campo-pago");
 
           var dados = {
             cliente: cliente,
             tipo: $("campo-tipo").value,
-            telefone: $("campo-telefone").value.trim(),
-            descricao: $("campo-descricao").value.trim(),
+            telefone: limparTelefone($("campo-telefone").value),
+            descricao: limparTexto($("campo-descricao").value, LIMITE_DESCRICAO).trim(),
             valorBase: calc.principal > 0 ? calc.principal : calc.total,
             jurosPercentual: calc.juros,
             jurosTipo: calc.tipo,
@@ -2206,7 +2747,7 @@
             valorTotal: calc.total,
             valorPago: pago,
             vencimento: calc.parcelas[0].vencimento,
-            observacoes: $("campo-obs").value.trim(),
+            observacoes: limparTexto($("campo-obs").value, LIMITE_OBS).trim(),
             lembreteCalendario: $("campo-lembrete").checked
           };
 
@@ -2214,33 +2755,60 @@
           var idSalvo = editandoId;
           if (editandoId) {
             var existente = estado.cobrancas.find(function (c) { return c.id === editandoId; });
-            if (existente) {
-              /* "Já pagou" editado vira ajuste no histórico, reconciliando a soma. */
-              var somaHistorico = (existente.historico || []).reduce(function (soma, h) {
-                return soma + h.valor;
-              }, 0);
-              var diferencaAjuste = arredondar(pago - somaHistorico);
-              Object.assign(existente, dados);
-              existente.exemplo = false;
-              if (!Array.isArray(existente.historico)) existente.historico = [];
-              if (diferencaAjuste !== 0) {
-                existente.historico.push({ data: hojeISO(), valor: diferencaAjuste, ajuste: true });
-              }
+            if (!existente) {
+              return mostrarErro("erro-formulario",
+                "Esta cobrança não está mais aqui (talvez tenha sido excluída em outra aba). Feche e confira a lista.");
             }
-            mensagemSucesso = "Cobrança de " + cliente + " atualizada e salva.";
+            var eraExemplo = existente.exemplo === true;
+            var comparavel = function (origem) {
+              return JSON.stringify([origem.cliente, origem.tipo, origem.telefone || "",
+                origem.descricao || "", valorBaseDe(origem), origem.jurosPercentual || 0,
+                origem.jurosTipo || "simples", origem.modoParcelas || "iguais", ordenarParcelas(parcelasDe(origem)),
+                origem.valorTotal, origem.valorPago, origem.vencimento,
+                origem.observacoes || "", origem.lembreteCalendario !== false]);
+            };
+            var semMudanca = comparavel(existente) === comparavel(dados);
+            /* "Já pagou" editado vira ajuste no histórico, reconciliando a soma. */
+            var somaHistorico = (existente.historico || []).reduce(function (soma, h) {
+              return soma + h.valor;
+            }, 0);
+            var historicoDivergente = arredondar(somaHistorico) !== arredondar(existente.valorPago);
+            var diferencaAjuste = arredondar(pago - somaHistorico);
+            Object.assign(existente, dados);
+            /* Editar exemplo sem mudar nada não cria cobrança real. */
+            existente.exemplo = eraExemplo && semMudanca;
+            if (!Array.isArray(existente.historico)) existente.historico = [];
+            if (diferencaAjuste !== 0) {
+              existente.historico.push({ data: hojeISO(), valor: diferencaAjuste, ajuste: true });
+            }
+            if (eraExemplo && !semMudanca) {
+              estado.vendas.forEach(function (v) {
+                if (v.cobrancaId === existente.id) v.exemplo = false;
+              });
+            }
+            mensagemSucesso = "Cobrança de " + cliente + " atualizada e salva." +
+              (eraExemplo && semMudanca ? " Sem mudanças: continua sendo exemplo." : "") +
+              (eraExemplo && !semMudanca ? " Ela virou cobrança real (não é mais exemplo)." : "") +
+              (historicoDivergente
+                ? " Atenção: o histórico de pagamentos estava divergente do “já pagou” e foi reconciliado com um ajuste."
+                : "");
           } else {
             dados.id = novoId();
             idSalvo = dados.id;
-            dados.exemplo = false;
+            var vendaParaVincular = vendaAguardandoCobrancaId
+              ? estado.vendas.find(function (v) { return v.id === vendaAguardandoCobrancaId; })
+              : null;
+            /* Cobrança criada para venda de exemplo também é exemplo:
+               não cria dinheiro nem estoque real. */
+            dados.exemplo = !!(vendaParaVincular && vendaParaVincular.exemplo);
             dados.historico = pago > 0 ? [{ data: hojeISO(), valor: pago }] : [];
             estado.cobrancas.push(dados);
-            if (vendaAguardandoCobrancaId) {
-              var vendaVinculada = estado.vendas.find(function (v) {
-                return v.id === vendaAguardandoCobrancaId;
-              });
-              if (vendaVinculada) vendaVinculada.cobrancaId = dados.id;
+            if (vendaParaVincular) {
+              vendaParaVincular.cobrancaId = dados.id;
+              vendaParaVincular.aguardandoCobranca = false;
             }
-            mensagemSucesso = "Cobrança de " + cliente + " adicionada e salva.";
+            mensagemSucesso = "Cobrança de " + cliente + " adicionada e salva." +
+              (dados.exemplo ? " Como a venda é de exemplo, esta cobrança também é exemplo." : "");
           }
           var vendaLigada = vendaAguardandoCobrancaId
             ? estado.vendas.find(function (v) { return v.id === vendaAguardandoCobrancaId; })
@@ -2258,6 +2826,12 @@
 
         /* ---------- pagamento ---------- */
         function abrirPagamento(cobranca) {
+          enviandoPagamento = false;
+          pagandoExemploConfirmado = false;
+          if (cobranca.exemplo) {
+            if (!confirmarExemploReal("o pagamento será registrado")) return;
+            pagandoExemploConfirmado = true;
+          }
           pagandoId = cobranca.id;
           limparErro("erro-pagamento");
           var analise = analisarParcelas(cobranca);
@@ -2284,14 +2858,23 @@
           campo.select();
         }
         function registrarPagamento(valor) {
+          if (enviandoPagamento) return;
           var cobranca = estado.cobrancas.find(function (c) { return c.id === pagandoId; });
           if (!cobranca || !(valor > 0) || valor > saldo(cobranca)) return;
+          enviandoPagamento = true;
+          if (cobranca.exemplo && pagandoExemploConfirmado) {
+            cobranca.exemplo = false;
+            estado.vendas.forEach(function (v) {
+              if (v.cobrancaId === cobranca.id) v.exemplo = false;
+            });
+          }
           cobranca.valorPago = arredondar(cobranca.valorPago + valor);
           if (!cobranca.historico) cobranca.historico = [];
           cobranca.historico.push({ data: hojeISO(), valor: valor });
           var salvouPagamento = marcarAlterado();
           fecharModais();
           renderizar();
+          focarAposAcao();
           avisarSalvo(salvouPagamento, saldo(cobranca) <= 0
             ? cobranca.cliente + " quitou tudo. Salvo."
             : "Pagamento de " + reais(valor) + " registrado e salvo. Ainda faltam " + reais(saldo(cobranca)) + ".");
@@ -2332,6 +2915,7 @@
             : qtd + (qtd === 1 ? " unidade" : " unidades") + " em estoque, sem valor cadastrado.";
         }
         function abrirFormularioEstoque(item) {
+          enviandoEstoque = false;
           editandoEstoqueId = item ? item.id : null;
           $("titulo-estoque-form").textContent = item ? "Editar item do estoque" : "Novo item no estoque";
           $("btn-confirmar-estoque").textContent = item ? "Guardar as mudanças" : "Guardar no estoque";
@@ -2351,6 +2935,7 @@
               "Mudar a quantidade aqui não altera as vendas já feitas — confira para não contar duas vezes.";
           }
           atualizarPreviaEstoque();
+          atualizarContadores();
           abrirModal("modal-estoque");
           $("campo-estoque-nome").focus();
         }
@@ -2359,7 +2944,9 @@
         });
         $("formulario-estoque").addEventListener("submit", function (evento) {
           evento.preventDefault();
-          var nome = $("campo-estoque-nome").value.trim();
+          if (enviandoEstoque) return;
+          enviandoEstoque = true;
+          var nome = limparTexto($("campo-estoque-nome").value, LIMITE_NOME).trim();
           var qtd = lerInteiro($("campo-estoque-qtd").value);
           var valorTexto = $("campo-estoque-valor").value.trim();
           var valor = valorTexto ? lerDinheiro(valorTexto) : 0;
@@ -2370,28 +2957,42 @@
           }
           var dados = {
             nome: nome, quantidade: qtd, valorUnitario: valor,
-            observacoes: $("campo-estoque-obs").value.trim()
+            observacoes: limparTexto($("campo-estoque-obs").value, LIMITE_OBS).trim()
           };
           var mensagemEstoque;
+          var idItemSalvo = editandoEstoqueId;
           if (editandoEstoqueId) {
             var existente = estado.estoque.find(function (i) { return i.id === editandoEstoqueId; });
-            if (existente) {
-              Object.assign(existente, dados);
-              existente.exemplo = false;
+            if (!existente) {
+              return mostrarErro("erro-estoque",
+                "Este item não está mais aqui (talvez tenha sido excluído em outra aba). Feche e confira a lista.");
+            }
+            var eraExemploItem = existente.exemplo === true;
+            var semMudancaItem = existente.nome === dados.nome &&
+              existente.quantidade === dados.quantidade &&
+              (existente.valorUnitario || 0) === dados.valorUnitario &&
+              (existente.observacoes || "") === dados.observacoes;
+            var nomeAntigo = existente.nome;
+            Object.assign(existente, dados);
+            existente.exemplo = eraExemploItem && semMudancaItem;
+            if (nomeAntigo !== nome) {
               (estado.vendas || []).forEach(function (v) {
                 if (v.itemId === existente.id) v.nomeBem = nome;
               });
             }
-            mensagemEstoque = nome + " atualizado no estoque e salvo.";
+            mensagemEstoque = nome + " atualizado no estoque e salvo." +
+              (eraExemploItem && semMudancaItem ? " Sem mudanças: continua sendo exemplo." : "") +
+              (eraExemploItem && !semMudancaItem ? " Ele virou item real (não é mais exemplo)." : "");
           } else {
             dados.id = novoId();
+            idItemSalvo = dados.id;
             dados.exemplo = false;
             estado.estoque.push(dados);
             mensagemEstoque = nome + " adicionado ao estoque e salvo.";
           }
           var salvouEstoque = marcarAlterado();
           fecharModais();
-          renderizarEstoque();
+          revelarItem(idItemSalvo);
           avisarSalvo(salvouEstoque, mensagemEstoque);
         });
         $("lista-estoque").addEventListener("click", function (evento) {
@@ -2401,6 +3002,12 @@
           if (!item) return;
           var acao = botao.getAttribute("data-acao-estoque");
           if (acao === "aumentar" || acao === "diminuir") {
+            if (acao === "aumentar" && item.quantidade >= LIMITE_QTD) {
+              mostrarToast(item.nome + " já está no limite de " + LIMITE_QTD + " unidades; não dá para aumentar.");
+              return;
+            }
+            if (item.exemplo && !confirmarExemploReal("a quantidade será ajustada")) return;
+            if (item.exemplo) item.exemplo = false;
             item.quantidade = Math.max(0, Math.min(LIMITE_QTD,
               item.quantidade + (acao === "aumentar" ? 1 : -1)));
             var salvouQtd = marcarAlterado();
@@ -2415,15 +3022,23 @@
               " no estoque." + (acao === "diminuir"
                 ? " Isso só ajusta o estoque, não registra venda." : ""));
           } else if (acao === "vender") {
+            vendendoExemploConfirmado = false;
+            if (item.exemplo) {
+              if (!confirmarExemploReal("a venda será registrada")) return;
+              vendendoExemploConfirmado = true;
+            }
             abrirVenda(item);
           } else if (acao === "editar") {
             abrirFormularioEstoque(item);
           } else if (acao === "excluir") {
+            excluindoProcessado = false;
             excluindoEstoqueId = item.id;
             excluindoVendaId = null;
             excluindoId = null;
             exclusaoCobrancaPerguntaEstoque = false;
             $("btn-confirmar-excluir").textContent = "Sim, excluir";
+            $("btn-confirmar-excluir").className = "btn-perigo";
+            $("btn-confirmar-excluir-ambos").className = "btn-perigo";
             $("btn-confirmar-excluir-ambos").hidden = true;
             var vendasDoItem = (estado.vendas || []).filter(function (v) { return v.itemId === item.id; }).length;
             $("titulo-excluir").textContent = "Excluir este item do estoque?";
@@ -2439,6 +3054,7 @@
           }
         });
         function abrirEditarVenda(venda) {
+          enviandoVenda = false;
           editandoVendaId = venda.id;
           vendendoId = venda.itemId || null;
           vendaValorEditado = true;
@@ -2468,21 +3084,24 @@
           $("campo-venda-comprador").value = venda.comprador;
           $("campo-venda-qtd").value = venda.quantidade;
           $("campo-venda-qtd").disabled = decisaoEstoque;
-          var maximo = item ? item.quantidade + venda.quantidade : null;
-          if (maximo !== null) $("campo-venda-qtd").max = maximo;
-          else $("campo-venda-qtd").removeAttribute("max");
+          /* Item sumido: quantidade só pode diminuir, nunca inventar
+             unidades que depois voltariam ao estoque. */
+          var maximo = item ? item.quantidade + venda.quantidade : venda.quantidade;
+          $("campo-venda-qtd").max = maximo;
           $("ajuda-venda-qtd").textContent = decisaoEstoque
             ? "Quantidade travada pela decisão sobre o estoque (veja a explicação acima)."
-            : maximo !== null
+            : item
               ? "No máximo " + maximo + " (estoque atual + o que já foi vendido)."
-              : "Quantidade vendida (número inteiro).";
+              : "O item não está mais no estoque: a quantidade só pode diminuir (no máximo " + maximo + ").";
           $("campo-venda-valor").value = String(venda.valorTotal).replace(".", ",");
           $("campo-venda-data").value = venda.data;
           atualizarAjudaValorVenda();
+          atualizarContadores();
           abrirModal("modal-venda");
           $("campo-venda-comprador").focus();
         }
         function abrirVenda(item) {
+          enviandoVenda = false;
           editandoVendaId = null;
           vendendoId = item.id;
           $("btn-confirmar-venda").textContent = "Confirmar a venda";
@@ -2505,6 +3124,7 @@
           $("campo-venda-data").value = hojeISO();
           $("campo-venda-cobranca").checked = true;
           atualizarAjudaValorVenda();
+          atualizarContadores();
           abrirModal("modal-venda");
           $("campo-venda-comprador").focus();
         }
@@ -2538,7 +3158,9 @@
         });
         $("formulario-venda").addEventListener("submit", function (evento) {
           evento.preventDefault();
-          var comprador = $("campo-venda-comprador").value.trim();
+          if (enviandoVenda) return;
+          enviandoVenda = true;
+          var comprador = limparTexto($("campo-venda-comprador").value, LIMITE_NOME).trim();
           var qtd = lerInteiro($("campo-venda-qtd").value);
           var valor = lerDinheiro($("campo-venda-valor").value);
           var data = $("campo-venda-data").value || hojeISO();
@@ -2569,17 +3191,34 @@
                 "Só dá para vender no máximo " + (itemEditado.quantidade + vendaEditada.quantidade) +
                 " de " + itemEditado.nome + " (estoque atual + o que já foi vendido).", "campo-venda-qtd");
             }
-            if (itemEditado) itemEditado.quantidade += vendaEditada.quantidade - qtd;
+            if (!itemEditado && !(vendaEditada.estoqueDevolvido || vendaEditada.estoqueNaoDevolver) &&
+                qtd > vendaEditada.quantidade) {
+              return mostrarErro("erro-venda",
+                "O item não está mais no estoque, então a quantidade só pode diminuir (no máximo " +
+                vendaEditada.quantidade + ").", "campo-venda-qtd");
+            }
+            var eraExemploVenda = vendaEditada.exemplo === true;
+            var semMudancaVenda = vendaEditada.comprador === comprador &&
+              vendaEditada.quantidade === qtd && vendaEditada.valorTotal === valor &&
+              vendaEditada.data === data;
+            if (itemEditado && !(eraExemploVenda && semMudancaVenda)) {
+              itemEditado.quantidade = Math.max(0, Math.min(LIMITE_QTD,
+                itemEditado.quantidade + vendaEditada.quantidade - qtd));
+            }
             vendaEditada.comprador = comprador;
             vendaEditada.quantidade = qtd;
             vendaEditada.valorTotal = valor;
             vendaEditada.data = data;
-            vendaEditada.exemplo = false;
+            /* Editar venda de exemplo sem mudar nada não cria dinheiro real. */
+            vendaEditada.exemplo = eraExemploVenda && semMudancaVenda;
+            var idVendaEditada = vendaEditada.id;
             editandoVendaId = null;
             var salvouEdicao = marcarAlterado();
             fecharModais();
-            renderizarEstoque();
-            avisarSalvo(salvouEdicao, "Venda de " + vendaEditada.nomeBem + " atualizada e salva.");
+            revelarVenda(idVendaEditada);
+            avisarSalvo(salvouEdicao, "Venda de " + vendaEditada.nomeBem + " atualizada e salva." +
+              (eraExemploVenda && semMudancaVenda ? " Sem mudanças: continua sendo exemplo e fora do Total vendido." : "") +
+              (eraExemploVenda && !semMudancaVenda ? " Ela virou venda real (não é mais exemplo)." : ""));
             return;
           }
 
@@ -2589,17 +3228,19 @@
             return mostrarErro("erro-venda",
               "Só tem " + plural(item.quantidade, "unidade", "unidades") + " de " + item.nome + " no estoque.", "campo-venda-qtd");
           }
+          if (item.exemplo && vendendoExemploConfirmado) item.exemplo = false;
           item.quantidade -= qtd;
+          var criarCobranca = $("campo-venda-cobranca").checked;
           var novaVenda = {
             id: novoId(), exemplo: false, itemId: item.id, nomeBem: item.nome,
             quantidade: qtd, valorTotal: valor, comprador: comprador, data: data,
-            cobrancaId: "", estoqueDevolvido: false, estoqueNaoDevolver: false
+            cobrancaId: "", aguardandoCobranca: criarCobranca,
+            estoqueDevolvido: false, estoqueNaoDevolver: false
           };
           estado.vendas.push(novaVenda);
-          var criarCobranca = $("campo-venda-cobranca").checked;
           var salvouVenda = marcarAlterado();
           fecharModais();
-          renderizarEstoque();
+          revelarVenda(novaVenda.id);
           if (!salvouVenda) {
             avisarSalvo(false, "");
             return;
@@ -2627,7 +3268,21 @@
           if (!venda) return;
           var acaoVenda = botao.getAttribute("data-acao-venda");
           if (acaoVenda === "editar") { abrirEditarVenda(venda); return; }
+          if (acaoVenda === "confirmar-a-vista") {
+            if (!window.confirm("Confirmar que " + venda.comprador + " pagou tudo à vista (" +
+                reais(venda.valorTotal) + ")?\n\nA venda passa a entrar integral no Total vendido.")) return;
+            venda.aguardandoCobranca = false;
+            var salvouAVista = marcarAlterado();
+            revelarVenda(venda.id);
+            avisarSalvo(salvouAVista, "Venda confirmada como à vista: " + reais(venda.valorTotal) +
+              " entrou no Total vendido.");
+            return;
+          }
           if (acaoVenda === "criar-cobranca") {
+            if (!venda.cobrancaId && !venda.aguardandoCobranca) {
+              venda.aguardandoCobranca = true;
+              marcarAlterado();
+            }
             aplicarAba("cobrancas");
             abrirFormulario(null, {
               vendaId: venda.id,
@@ -2658,6 +3313,7 @@
             }
             return;
           }
+          excluindoProcessado = false;
           excluindoVendaId = venda.id;
           excluindoEstoqueId = null;
           excluindoId = null;
@@ -2679,8 +3335,21 @@
                   : ". O item não está mais no estoque, então nenhuma quantidade volta.") +
             (cobrancaDaVenda
               ? " Há uma cobrança vinculada (" + cobrancaDaVenda.cliente + ", " + reais(cobrancaDaVenda.valorTotal) +
-                "): escolha abaixo excluir só a venda (a cobrança continua sendo cobrada) ou excluir a venda e a cobrança juntas."
+                "): escolha abaixo excluir só a venda (a cobrança continua sendo cobrada) ou excluir a venda e a cobrança juntas." +
+                (function () {
+                  var outras = estado.vendas.filter(function (outra) {
+                    return outra.id !== venda.id && outra.cobrancaId === venda.cobrancaId;
+                  });
+                  return outras.length
+                    ? " Atenção: essa mesma cobrança também está vinculada a " +
+                      plural(outras.length, "outra venda", "outras vendas") + " (" +
+                      outras.map(function (outra) { return outra.nomeBem + " para " + outra.comprador; }).join("; ") +
+                      "). Excluir venda e cobrança juntas apaga a cobrança dessas vendas também."
+                    : "";
+                })()
               : "");
+          $("btn-confirmar-excluir").className = "btn-perigo";
+          $("btn-confirmar-excluir-ambos").className = "btn-perigo";
           $("btn-confirmar-excluir").textContent = cobrancaDaVenda ? "Excluir só a venda" : "Sim, excluir";
           $("btn-confirmar-excluir-ambos").hidden = !cobrancaDaVenda;
           abrirModal("modal-excluir");
@@ -2688,6 +3357,20 @@
         $("busca-estoque").addEventListener("input", renderizarEstoque);
         document.querySelectorAll(".abas button").forEach(function (botao) {
           botao.addEventListener("click", function () { aplicarAba(botao.getAttribute("data-aba")); });
+        });
+        document.querySelector(".abas").addEventListener("keydown", function (evento) {
+          var botoes = Array.prototype.slice.call(document.querySelectorAll(".abas button"));
+          var atual = botoes.indexOf(document.activeElement);
+          if (atual < 0) return;
+          var destino = null;
+          if (evento.key === "ArrowRight") destino = botoes[(atual + 1) % botoes.length];
+          else if (evento.key === "ArrowLeft") destino = botoes[(atual - 1 + botoes.length) % botoes.length];
+          else if (evento.key === "Home") destino = botoes[0];
+          else if (evento.key === "End") destino = botoes[botoes.length - 1];
+          if (!destino) return;
+          evento.preventDefault();
+          aplicarAba(destino.getAttribute("data-aba"));
+          destino.focus();
         });
 
         /* ---------- excluir ---------- */
@@ -2720,6 +3403,7 @@
           }).join("; ");
         }
         function abrirExcluir(cobranca) {
+          excluindoProcessado = false;
           excluindoId = cobranca.id;
           excluindoEstoqueId = null;
           excluindoVendaId = null;
@@ -2736,6 +3420,13 @@
           $("titulo-excluir").textContent = "Excluir esta cobrança?";
           var texto = "A cobrança de " + cobranca.cliente + " (" + reais(cobranca.valorTotal) +
             ") vai sumir da lista.";
+          if (cobranca.valorPago > 0) {
+            texto += " Os " + reais(cobranca.valorPago) + " já pagos saem do “Já recebido”" +
+              (vinculadas.length ? " e do Total vendido" : "") + ".";
+            if (saldo(cobranca) <= 0 && pendentes.length) {
+              texto += " Como ela está quitada, devolver o item coloca ele de volta no estoque para revenda.";
+            }
+          }
           if (vinculadas.length) {
             texto += " Atenção: " +
               plural(vinculadas.length, "venda do estoque está vinculada", "vendas do estoque estão vinculadas") +
@@ -2746,12 +3437,22 @@
             texto += " O item dessa venda deve voltar para o estoque? " +
               "Se devolver, voltam " + textoGruposDevolucao(grupos) + ". " +
               "Se não devolver, o estoque fica como está. Escolha abaixo.";
+            grupos.forEach(function (grupo) {
+              var espaco = grupo.item ? LIMITE_QTD - grupo.item.quantidade : LIMITE_QTD;
+              if (grupo.quantidade > espaco) {
+                texto += " Atenção: " + grupo.nome + " está perto do limite de " + LIMITE_QTD +
+                  " unidades: só cabem " + espaco + " de " + grupo.quantidade +
+                  "; as outras " + (grupo.quantidade - espaco) + " não voltam.";
+              }
+            });
             if (jaVoltaram.length) {
               texto += " (" + textoGruposDevolucao(gruposDevolucao(jaVoltaram)) +
                 " já voltou ao estoque antes e não volta de novo.)";
             }
             $("btn-confirmar-excluir").textContent = "Excluir e devolver ao estoque";
+            $("btn-confirmar-excluir").className = "btn-devolver";
             $("btn-confirmar-excluir-ambos").textContent = "Excluir sem devolver";
+            $("btn-confirmar-excluir-ambos").className = "btn-sem-devolver";
             $("btn-confirmar-excluir-ambos").hidden = false;
           } else {
             if (jaVoltaram.length) {
@@ -2761,34 +3462,57 @@
             }
             texto += " Se foi engano, toque em “Não, voltar”.";
             $("btn-confirmar-excluir").textContent = "Sim, excluir";
+            $("btn-confirmar-excluir").className = "btn-perigo";
+            $("btn-confirmar-excluir-ambos").className = "btn-perigo";
             $("btn-confirmar-excluir-ambos").hidden = true;
           }
           $("texto-excluir").textContent = texto;
           abrirModal("modal-excluir");
         }
         function confirmarExclusaoCobranca(devolverAoEstoque) {
+          if (excluindoProcessado) return;
+          excluindoProcessado = true;
           var cobranca = estado.cobrancas.find(function (c) { return c.id === excluindoId; });
           if (!cobranca) { fecharModais(); return; }
           var vinculadas = (estado.vendas || []).filter(function (v) {
             return v.cobrancaId === cobranca.id;
           });
           var pendentes = vinculadas.filter(function (v) { return !v.estoqueDevolvido; });
-          var devolvidos = [], recriados = [];
+          var devolvidos = [], recriados = [], naoCouberam = [];
           if (exclusaoCobrancaPerguntaEstoque && devolverAoEstoque) {
             gruposDevolucao(pendentes).forEach(function (grupo) {
               if (grupo.item) {
-                grupo.item.quantidade = Math.min(LIMITE_QTD, grupo.item.quantidade + grupo.quantidade);
-                devolvidos.push(plural(grupo.quantidade, "unidade", "unidades") + " de " + grupo.item.nome);
+                var espaco = Math.max(0, LIMITE_QTD - grupo.item.quantidade);
+                var voltam = Math.min(grupo.quantidade, espaco);
+                grupo.item.quantidade += voltam;
+                if (voltam > 0) {
+                  devolvidos.push(plural(voltam, "unidade", "unidades") + " de " + grupo.item.nome);
+                }
+                if (voltam < grupo.quantidade) {
+                  naoCouberam.push((grupo.quantidade - voltam) + " de " + grupo.item.nome +
+                    " não couberam no limite de " + LIMITE_QTD + " unidades");
+                }
               } else {
+                var qtdRecriada = Math.min(grupo.quantidade, LIMITE_QTD);
+                var valorRecriado = arredondar(grupo.valorTotal / grupo.quantidade);
+                if (qtdRecriada > 0 && qtdRecriada * valorRecriado > LIMITE_VALOR) {
+                  valorRecriado = Math.floor((LIMITE_VALOR / qtdRecriada) * 100) / 100;
+                }
                 var recriado = {
-                  id: novoId(), exemplo: false, nome: grupo.nome,
-                  quantidade: grupo.quantidade,
-                  valorUnitario: arredondar(grupo.valorTotal / grupo.quantidade),
+                  id: novoId(),
+                  exemplo: grupo.vendas.every(function (v) { return v.exemplo; }),
+                  nome: grupo.nome,
+                  quantidade: qtdRecriada,
+                  valorUnitario: valorRecriado,
                   observacoes: "Item recriado ao excluir a cobrança vinculada e escolher devolver ao estoque."
                 };
                 estado.estoque.push(recriado);
                 grupo.vendas.forEach(function (v) { v.itemId = recriado.id; });
-                recriados.push(plural(grupo.quantidade, "unidade", "unidades") + " de " + grupo.nome);
+                recriados.push(plural(qtdRecriada, "unidade", "unidades") + " de " + grupo.nome);
+                if (qtdRecriada < grupo.quantidade) {
+                  naoCouberam.push((grupo.quantidade - qtdRecriada) + " de " + grupo.nome +
+                    " não couberam no limite de " + LIMITE_QTD + " unidades");
+                }
               }
             });
             pendentes.forEach(function (v) {
@@ -2817,16 +3541,27 @@
           if (perguntouEstoque && !devolverAoEstoque) {
             mensagem += " sem devolver o item ao estoque";
           }
+          if (naoCouberam.length) {
+            mensagem += ". Atenção: " + naoCouberam.join("; ");
+          }
+          focarAposAcao();
           avisarSalvo(salvou, mensagem + ".");
         }
         function confirmarExclusaoVenda(tambemCobranca) {
+          if (excluindoProcessado) return;
+          excluindoProcessado = true;
           var venda = estado.vendas.find(function (v) { return v.id === excluindoVendaId; });
           if (!venda) { fecharModais(); return; }
           var jaDecidido = !!(venda.estoqueDevolvido || venda.estoqueNaoDevolver);
           var itemVolta = jaDecidido ? null
             : estado.estoque.find(function (i) { return i.id === venda.itemId; });
           estado.vendas = estado.vendas.filter(function (v) { return v.id !== venda.id; });
-          if (itemVolta) itemVolta.quantidade += venda.quantidade;
+          var voltaramVenda = 0;
+          if (itemVolta) {
+            voltaramVenda = Math.min(venda.quantidade,
+              Math.max(0, LIMITE_QTD - itemVolta.quantidade));
+            itemVolta.quantidade += voltaramVenda;
+          }
           var cobrancaExcluida = false;
           if (tambemCobranca && venda.cobrancaId) {
             cobrancaExcluida = estado.cobrancas.some(function (c) { return c.id === venda.cobrancaId; });
@@ -2837,9 +3572,13 @@
           fecharModais();
           renderizarEstoque();
           renderizar();
+          focarAposAcao();
           avisarSalvo(salvou, "Venda excluída" +
             (cobrancaExcluida ? " junto com a cobrança vinculada" : "") +
-            (itemVolta
+            (itemVolta && voltaramVenda < venda.quantidade
+              ? ". Atenção: só voltaram " + voltaramVenda + " de " + venda.quantidade +
+                " unidades ao estoque; o restante não coube no limite de " + LIMITE_QTD + "."
+              : itemVolta
               ? " e quantidade devolvida ao estoque."
               : venda.estoqueDevolvido
                 ? ". A quantidade não voltou de novo: o item já tinha voltado ao estoque."
@@ -2854,12 +3593,15 @@
         $("btn-confirmar-excluir").addEventListener("click", function () {
           if (excluindoVendaId) { confirmarExclusaoVenda(false); return; }
           if (excluindoEstoqueId) {
+            if (excluindoProcessado) return;
+            excluindoProcessado = true;
             var item = estado.estoque.find(function (i) { return i.id === excluindoEstoqueId; });
             estado.estoque = estado.estoque.filter(function (i) { return i.id !== excluindoEstoqueId; });
             excluindoEstoqueId = null;
             var salvouItem = marcarAlterado();
             fecharModais();
             renderizarEstoque();
+            focarAposAcao();
             avisarSalvo(salvouItem, (item ? item.nome : "Item") + " excluído do estoque.");
             return;
           }
@@ -2905,6 +3647,24 @@
 
         /* ---------- apagar exemplos ---------- */
         $("btn-apagar-exemplos").addEventListener("click", function () {
+          var exemplosCob = estado.cobrancas.filter(function (c) { return c.exemplo; }).length;
+          var exemplosEst = (estado.estoque || []).filter(function (i) { return i.exemplo; }).length;
+          var exemplosVen = (estado.vendas || []).filter(function (v) { return v.exemplo; }).length;
+          if (!exemplosCob && !exemplosEst && !exemplosVen) return;
+          var ok = window.confirm(
+            "Apagar os exemplos?\n\nSerão apagados: " +
+            plural(exemplosCob, "cobrança de exemplo", "cobranças de exemplo") + ", " +
+            plural(exemplosVen, "venda de exemplo", "vendas de exemplo") + " e " +
+            plural(exemplosEst, "item de exemplo", "itens de exemplo") +
+            ".\n\nSuas cobranças, vendas e itens reais ficam. " +
+            "Antes de apagar, uma cópia de segurança de como tudo está será guardada neste aparelho " +
+            "(em “Seus dados ficam neste aparelho”), para poder voltar atrás.\n\nContinuar?");
+          if (!ok) return;
+          if (!garantirCopiaOuConfirmar("antes de apagar os exemplos", "os exemplos serão apagados")) {
+            mostrarToast("Exemplos não apagados: sem cópia de segurança, nada foi alterado.");
+            return;
+          }
+          bloqueioSobrescrita = false;
           estado.cobrancas = estado.cobrancas.filter(function (c) { return !c.exemplo; });
           estado.estoque = (estado.estoque || []).filter(function (i) { return !i.exemplo; });
           estado.vendas = (estado.vendas || []).filter(function (v) { return !v.exemplo; });
@@ -2916,27 +3676,8 @@
         /* ---------- backup: exportar / importar ---------- */
         function exportarBackup() {
           atualizarFlagExemplo();
-          var copia = {
-            aplicativo: "minhas-cobrancas",
-            versao: 6,
-            exportadoEm: new Date().toISOString(),
-            exemplo: estado.exemplo,
-            cobrancas: estado.cobrancas,
-            estoque: estado.estoque || [],
-            vendas: estado.vendas || [],
-            lembretesCalendario: lembretesLigados(),
-            lembretesSequencia: estado.lembretesSequencia || 0,
-            lembretesDatasGeradas: estado.lembretesDatasGeradas || []
-          };
-          var blob = new Blob([JSON.stringify(copia, null, 2)], { type: "application/json;charset=utf-8" });
-          var url = URL.createObjectURL(blob);
-          var link = document.createElement("a");
-          link.href = url;
-          link.download = "minhas-cobrancas-backup-" + hojeISO() + ".json";
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          var copia = backupDeDados(retratoEstado());
+          baixarJSON(copia, "minhas-cobrancas-backup-" + hojeISO() + ".json");
           mostrarToast("Arquivo de backup gerado. Guarde o arquivo baixado em lugar seguro.");
           setTimeout(function () {
             var guardou = window.confirm(
@@ -2944,11 +3685,19 @@
               "Toque em OK se guardou (o lembrete de backup some por 30 dias). " +
               "Toque em Cancelar se não guardou ou o download não aconteceu (o lembrete continua).");
             if (guardou) {
+              var backupAnterior = estado.ultimoBackupEm;
+              var lembrarAnterior = estado.lembrarBackupEm;
               estado.ultimoBackupEm = hojeISO();
               estado.lembrarBackupEm = null;
-              persistir();
-              atualizarAvisoBackup();
-              mostrarToast("Backup confirmado e guardado. Obrigado!");
+              if (persistir()) {
+                atualizarAvisoBackup();
+                mostrarToast("Backup confirmado e guardado. Obrigado!");
+              } else {
+                estado.ultimoBackupEm = backupAnterior;
+                estado.lembrarBackupEm = lembrarAnterior;
+                atualizarAvisoBackup();
+                mostrarToast("Não consegui salvar neste aparelho que o backup foi guardado. O lembrete continua valendo.");
+              }
             } else {
               atualizarAvisoBackup();
               mostrarToast("Backup não confirmado: o lembrete continua valendo.");
@@ -2958,8 +3707,14 @@
         $("btn-exportar").addEventListener("click", exportarBackup);
         $("btn-calendario").addEventListener("click", gerarLembretesCalendario);
         $("interruptor-calendario").addEventListener("change", function () {
+          var anterior = estado.lembretesCalendario;
           estado.lembretesCalendario = this.checked;
-          persistir();
+          if (!persistir()) {
+            estado.lembretesCalendario = anterior;
+            atualizarControleCalendario();
+            mostrarToast("Não consegui salvar neste aparelho; os lembretes continuam como estavam.");
+            return;
+          }
           atualizarControleCalendario();
           mostrarToast(this.checked
             ? "Lembretes no calendário ligados. Toque em “Adicionar lembretes ao calendário” para importar."
@@ -2967,43 +3722,58 @@
         });
         $("btn-exportar-agora").addEventListener("click", exportarBackup);
         $("btn-lembrar-backup").addEventListener("click", function () {
+          var anterior = estado.lembrarBackupEm;
           estado.lembrarBackupEm = dataRelativa(7);
-          persistir();
+          if (!persistir()) {
+            estado.lembrarBackupEm = anterior;
+            atualizarAvisoBackup();
+            mostrarToast("Não consegui salvar neste aparelho; o lembrete de backup continua valendo.");
+            return;
+          }
           atualizarAvisoBackup();
           mostrarToast("Combinado: lembro do backup daqui a 7 dias.");
         });
 
         function itemEstoqueValido(i) {
           var usados = {};
-          return !!sanitizarItemEstoque(i, usados);
+          return !!sanitizarItemEstoque(i, usados, true);
         }
         function vendaValida(v) {
           var usados = {};
-          return !!sanitizarVenda(v, usados);
+          return !!sanitizarVenda(v, usados, true);
         }
         function cobrancaValida(c) {
           var usados = {};
-          return !!sanitizarCobranca(c, usados);
+          return !!sanitizarCobranca(c, usados, true);
+        }
+        function mostrarErroImportacao(mensagem) {
+          var caixa = $("erro-importacao");
+          caixa.textContent = mensagem;
+          caixa.classList.add("visivel");
+          caixa.focus();
+          caixa.scrollIntoView({ behavior: "smooth", block: "center" });
+          mostrarToast(mensagem);
         }
         $("btn-importar").addEventListener("click", function () { $("campo-importar").click(); });
         $("campo-importar").addEventListener("change", function (evento) {
           var arquivo = evento.target.files && evento.target.files[0];
           evento.target.value = "";
           if (!arquivo) return;
+          limparErro("erro-importacao");
           if (arquivo.size > LIMITE_ARQUIVO_BACKUP) {
-            mostrarToast("Esse arquivo é grande demais para ser um backup das cobranças " +
+            mostrarErroImportacao("Esse arquivo é grande demais para ser um backup das cobranças " +
               "(mais de 5 MB). Nada foi alterado.");
             return;
           }
           var leitor = new FileReader();
           leitor.onerror = function () {
-            mostrarToast("Não consegui ler esse arquivo. Nada foi alterado.");
+            mostrarErroImportacao("Não consegui ler esse arquivo. Nada foi alterado.");
           };
           leitor.onload = function () {
             var dados;
             try { dados = JSON.parse(String(leitor.result)); } catch (e) { dados = null; }
             function recusar(motivo) {
-              mostrarToast("Esse arquivo não é um backup válido das cobranças: " + motivo +
+              mostrarErroImportacao("Esse arquivo não é um backup válido das cobranças: " + motivo +
                 " Nada foi alterado.");
             }
             if (!dados || typeof dados !== "object" || !Array.isArray(dados.cobrancas)) {
@@ -3011,13 +3781,13 @@
               return;
             }
             if (dados.aplicativo !== undefined && dados.aplicativo !== "minhas-cobrancas") {
-              recusar("ele é de outro aplicativo (“" + String(dados.aplicativo).slice(0, 40) + "”).");
+              recusar("ele é de outro aplicativo (“" + limparTexto(String(dados.aplicativo), 40) + "”).");
               return;
             }
             if (dados.versao !== undefined &&
                 !(typeof dados.versao === "number" && Math.round(dados.versao) === dados.versao &&
-                  dados.versao >= 1 && dados.versao <= 6)) {
-              recusar("a versão do backup (" + String(dados.versao).slice(0, 20) +
+                  dados.versao >= 1 && dados.versao <= 7)) {
+              recusar("a versão do backup (" + limparTexto(String(dados.versao), 20) +
                 ") não é conhecida por esta versão do aplicativo.");
               return;
             }
@@ -3045,16 +3815,16 @@
             }
             var problema =
               primeiroInvalido(dados.cobrancas, cobrancaValida, "a cobrança", function (c) {
-                return c && typeof c.cliente === "string" ? c.cliente.slice(0, 60) : "";
+                return c && typeof c.cliente === "string" ? limparTexto(c.cliente, 60) : "";
               }) ||
               primeiroInvalido(estoqueImportado, itemEstoqueValido, "o item de estoque", function (i) {
-                return i && typeof i.nome === "string" ? i.nome.slice(0, 60) : "";
+                return i && typeof i.nome === "string" ? limparTexto(i.nome, 60) : "";
               }) ||
               primeiroInvalido(vendasImportadas, vendaValida, "a venda", function (v) {
-                return v && typeof v.comprador === "string" ? v.comprador.slice(0, 60) : "";
+                return v && typeof v.comprador === "string" ? limparTexto(v.comprador, 60) : "";
               });
             if (problema) { recusar(problema); return; }
-            var divergemTotal = 0, pagoLimitado = 0;
+            var divergemTotal = 0, pagoLimitado = 0, historicoDivergente = 0;
             dados.cobrancas.forEach(function (c) {
               var totalEfetivo = c.valorTotal;
               if (Array.isArray(c.parcelas) && c.parcelas.length) {
@@ -3064,12 +3834,38 @@
                 if (Math.abs(totalEfetivo - c.valorTotal) > 0.004) divergemTotal++;
               }
               if (c.valorPago > totalEfetivo + 0.004) pagoLimitado++;
+              if (Array.isArray(c.historico) && c.historico.length) {
+                var somaHistorico = c.historico.reduce(function (soma, h) {
+                  return soma + (h && typeof h.valor === "number" ? h.valor : 0);
+                }, 0);
+                if (Math.abs(arredondar(somaHistorico) - arredondar(Math.min(c.valorPago, totalEfetivo))) > 0.004) {
+                  historicoDivergente++;
+                }
+              }
             });
+            var exemplosArquivo =
+              dados.cobrancas.filter(function (c) { return c.exemplo === true; }).length +
+              estoqueImportado.filter(function (i) { return i.exemplo === true; }).length +
+              vendasImportadas.filter(function (v) { return v.exemplo === true; }).length;
+            var dataArquivo = typeof dados.exportadoEm === "string"
+              ? dados.exportadoEm.slice(0, 10) : "";
+            var textoDataArquivo = dataValidaISO(dataArquivo)
+              ? "exportado em " + formatarData(dataArquivo) +
+                (diferencaDias(dataArquivo) > 1
+                  ? " (data no futuro: confira se o arquivo é mesmo o certo)"
+                  : diferencaDias(dataArquivo) === 0 ? " (hoje)" : "")
+              : "sem data de exportação válida";
+            atualizarFlagExemplo();
             var ok = window.confirm(
-              "Importar este backup vai substituir as " + estado.cobrancas.length +
-              " cobranças e " + (estado.estoque || []).length + " itens do estoque atuais pelas " +
-              dados.cobrancas.length + " cobranças, " + estoqueImportado.length +
-              " itens e " + vendasImportadas.length + " vendas do arquivo." +
+              "Importar este backup vai SUBSTITUIR tudo o que está neste aparelho.\n\n" +
+              "Agora neste aparelho: " + textoContagens(contagensDe(estado)) + ".\n" +
+              "No arquivo (" + textoDataArquivo + "): " +
+              plural(dados.cobrancas.length, "cobrança", "cobranças") + ", " +
+              plural(vendasImportadas.length, "venda", "vendas") + " e " +
+              plural(estoqueImportado.length, "item de estoque", "itens de estoque") +
+              (exemplosArquivo
+                ? ", sendo " + plural(exemplosArquivo, "registro de exemplo", "registros de exemplo")
+                : "") + "." +
               (divergemTotal
                 ? "\n\nAtenção: em " + plural(divergemTotal, "cobrança", "cobranças") +
                   ", a soma das parcelas difere do total gravado no arquivo; vale a soma das parcelas."
@@ -3078,9 +3874,20 @@
                 ? "\n\nAtenção: em " + plural(pagoLimitado, "cobrança", "cobranças") +
                   ", o valor já pago passa do total e será limitado ao total."
                 : "") +
-              "\n\nContinuar?"
-            );
+              (historicoDivergente
+                ? "\n\nAtenção: em " + plural(historicoDivergente, "cobrança", "cobranças") +
+                  ", o histórico de pagamentos não soma o valor “já pagou” do arquivo."
+                : "") +
+              "\n\nAntes de substituir, uma cópia de segurança de como tudo está agora será " +
+              "guardada neste aparelho (até 3 cópias, em “Seus dados ficam neste aparelho”), " +
+              "para poder voltar atrás.\n\nContinuar?");
             if (!ok) return;
+            if (!garantirCopiaOuConfirmar("antes de importar o backup",
+                "o backup será importado por cima dos dados atuais")) {
+              mostrarToast("Backup não importado: sem cópia de segurança, nada foi alterado.");
+              return;
+            }
+            bloqueioSobrescrita = false;
             /* IDs repetidos ou fora do padrão seguro são regenerados; vínculos
                apontando para um ID repetido ficam com a primeira ocorrência. */
             estado.cobrancas = sanitizarLista(dados.cobrancas, sanitizarCobranca).lista;
@@ -3089,23 +3896,77 @@
             if (typeof dados.lembretesCalendario === "boolean") {
               estado.lembretesCalendario = dados.lembretesCalendario;
             }
-            if (typeof dados.lembretesSequencia === "number" && isFinite(dados.lembretesSequencia) &&
-                dados.lembretesSequencia >= 0) {
-              estado.lembretesSequencia = Math.floor(dados.lembretesSequencia);
-            }
-            estado.lembretesDatasGeradas = Array.isArray(dados.lembretesDatasGeradas)
-              ? dados.lembretesDatasGeradas.filter(dataValidaISO) : [];
+            /* Calendário nunca regride ao importar: sequência é a maior e
+               as datas geradas/cancelamentos pendentes são unidos. */
+            estado.lembretesSequencia = Math.max(
+              sequenciaSaneada(estado.lembretesSequencia),
+              sequenciaSaneada(dados.lembretesSequencia));
+            estado.lembretesDatasGeradas = datasLembreteSaneadas(
+              (estado.lembretesDatasGeradas || []).concat(
+                Array.isArray(dados.lembretesDatasGeradas) ? dados.lembretesDatasGeradas : []));
+            estado.lembretesCancelamentosPendentes = datasLembreteSaneadas(
+              (estado.lembretesCancelamentosPendentes || []).concat(
+                Array.isArray(dados.lembretesCancelamentosPendentes)
+                  ? dados.lembretesCancelamentosPendentes : []));
             lembreteFechado = false;
-            var dataExportacao = typeof dados.exportadoEm === "string"
-              ? dados.exportadoEm.slice(0, 10) : "";
             /* Data de exportação absurda/futura: não finge backup recente. */
-            estado.ultimoBackupEm = dataBackupSaneada(dataExportacao);
+            estado.ultimoBackupEm = dataBackupSaneada(dataArquivo);
             estado.lembrarBackupEm = null;
             var salvouImportacao = marcarAlterado();
-            renderizar();
-            avisarSalvo(salvouImportacao, "Backup importado e salvo neste aparelho.");
+            $("busca").value = "";
+            $("busca-estoque").value = "";
+            filtroAtual = "todas";
+            document.querySelectorAll(".filtros button").forEach(function (b) {
+              b.setAttribute("aria-pressed", b.getAttribute("data-filtro") === "todas" ? "true" : "false");
+            });
+            aplicarAba("cobrancas");
+            renderizarCopias();
+            avisarSalvo(salvouImportacao,
+              "Backup importado e salvo neste aparelho. A cópia de como estava antes ficou guardada em “Seus dados ficam neste aparelho”.");
           };
           leitor.readAsText(arquivo);
+        });
+
+        /* Restaurar/baixar cópias de segurança. Restaurar também guarda
+           antes uma cópia do estado atual (limite de 3). */
+        $("lista-copias").addEventListener("click", function (evento) {
+          var btnRestaurar = evento.target.closest("[data-copia-restaurar]");
+          var btnBaixar = evento.target.closest("[data-copia-baixar]");
+          var copias = lerCopias();
+          if (btnBaixar) {
+            var copiaBaixar = copias[Number(btnBaixar.getAttribute("data-copia-baixar"))];
+            if (!copiaBaixar) return;
+            baixarJSON(backupDeDados(copiaBaixar.dados, copiaBaixar.criadoEm),
+              "minhas-cobrancas-copia-" + String(copiaBaixar.criadoEm).slice(0, 10) + ".json");
+            mostrarToast("Cópia baixada como arquivo de backup. Guarde em lugar seguro.");
+            return;
+          }
+          if (!btnRestaurar) return;
+          var copia = copias[Number(btnRestaurar.getAttribute("data-copia-restaurar"))];
+          if (!copia) return;
+          atualizarFlagExemplo();
+          var ok = window.confirm(
+            "Restaurar a cópia de " + formatarDataHora(copia.criadoEm) + "?\n\n" +
+            "Agora neste aparelho: " + textoContagens(contagensDe(estado)) + ".\n" +
+            "Na cópia: " + textoContagens(contagensDe(copia.dados)) + ".\n\n" +
+            "Antes de restaurar, uma cópia de segurança de como tudo está agora será guardada " +
+            "neste aparelho (até 3 cópias), para poder voltar atrás.\n\nContinuar?");
+          if (!ok) return;
+          if (!garantirCopiaOuConfirmar("antes de restaurar uma cópia",
+              "a cópia será restaurada por cima dos dados atuais")) {
+            mostrarToast("Cópia não restaurada: sem cópia de segurança do estado atual, nada foi alterado.");
+            return;
+          }
+          bloqueioSobrescrita = false;
+          aplicarDadosLidos(JSON.parse(JSON.stringify(copia.dados)));
+          lembreteFechado = false;
+          var salvouRestauracao = marcarAlterado();
+          $("busca").value = "";
+          $("busca-estoque").value = "";
+          aplicarAba("cobrancas");
+          renderizarCopias();
+          avisarSalvo(salvouRestauracao,
+            "Cópia de " + formatarDataHora(copia.criadoEm) + " restaurada e salva neste aparelho.");
         });
 
         /* ---------- instalação e funcionamento offline ---------- */
@@ -3172,6 +4033,26 @@
         });
         window.addEventListener("focus", conferirViradaDoDia);
 
+        /* Outra aba/janela do aplicativo gravou: recarrega daqui em vez de
+           sobrescrever com o estado velho desta aba. */
+        window.addEventListener("storage", function (evento) {
+          if (evento.key === CHAVE_COPIAS) { renderizarCopias(); return; }
+          if (evento.key !== CHAVE || !evento.newValue || evento.newValue === ultimoGravado) return;
+          var lido = null;
+          try { lido = JSON.parse(evento.newValue); } catch (e) { lido = null; }
+          if (!lido || typeof lido !== "object" || !Array.isArray(lido.cobrancas)) return;
+          ultimoGravado = evento.newValue;
+          aplicarDadosLidos(lido);
+          tinhaDados = true;
+          renderizar();
+          mostrarToast(modalAberto()
+            ? "Os dados foram atualizados em outra aba. Confira antes de guardar este formulário."
+            : "Os dados foram atualizados em outra aba e recarregados aqui.");
+        });
+
+        $("versao-app").textContent = "Minhas Cobranças · " + VERSAO_APP;
+        renderizarCopias();
+        atualizarContadores();
         renderizar();
       })();
     </script>
