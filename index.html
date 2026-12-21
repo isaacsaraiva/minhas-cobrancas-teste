@@ -1456,22 +1456,34 @@
               return b.idx - a.idx; /* mesmo dia: a mais recente primeiro */
             }).map(function (par) { return par.v; });
           var reaisVendidas = todas.filter(function (v) { return !v.exemplo; });
-          var totalVendido = 0, totalRecebido = 0;
+          /* Total vendido = só o já recebido: venda à vista entra pelo valor
+             integral; venda parcelada (com cobrança vinculada) entra só pelo
+             que já foi pago da cobrança — o que falta fica fora do total.
+             Se a cobrança tem juros, entra o efetivamente pago (pode passar
+             do valor da venda: é dinheiro recebido). Cobrança vinculada
+             excluída contribui R$ 0 (não é à vista e nada foi comprovado). */
+          var totalAVista = 0, totalParcelasPagas = 0, faltaReceber = 0, aguardando = 0;
           reaisVendidas.forEach(function (v) {
-            totalVendido += v.valorTotal;
-            if (!v.cobrancaId) totalRecebido += v.valorTotal; /* à vista */
+            if (!v.cobrancaId) totalAVista += v.valorTotal; /* à vista: integral */
             else {
               var vinculada = estado.cobrancas.find(function (c) { return c.id === v.cobrancaId; });
-              if (vinculada) totalRecebido += Math.min(vinculada.valorPago, v.valorTotal);
-              /* cobrança excluída: nada recebido por esta venda */
+              if (vinculada) {
+                totalParcelasPagas += vinculada.valorPago;
+                if (saldo(vinculada) > 0) { faltaReceber += saldo(vinculada); aguardando++; }
+              }
+              /* cobrança excluída: contribui R$ 0 */
             }
           });
-          totalVendido = arredondar(totalVendido);
-          totalRecebido = arredondar(totalRecebido);
+          totalAVista = arredondar(totalAVista);
+          totalParcelasPagas = arredondar(totalParcelasPagas);
+          faltaReceber = arredondar(faltaReceber);
+          var totalVendido = arredondar(totalAVista + totalParcelasPagas);
           $("estoque-apurado").textContent = reais(totalVendido);
           $("estoque-apurado-detalhe").textContent = reaisVendidas.length
-            ? plural(reaisVendidas.length, "venda realizada", "vendas realizadas") +
-              " · já recebido " + reais(totalRecebido)
+            ? plural(reaisVendidas.length, "venda real", "vendas reais") +
+              " · à vista " + reais(totalAVista) +
+              " · parcelas já pagas " + reais(totalParcelasPagas) +
+              (faltaReceber > 0 ? " · falta receber " + reais(faltaReceber) : "")
             : "Nenhuma venda ainda";
           var buscaVenda = normalizarTexto($("busca-estoque").value.trim());
           var vendas = todas.filter(function (v) {
@@ -1479,8 +1491,14 @@
             return normalizarTexto(v.nomeBem + " " + v.comprador).indexOf(buscaVenda) >= 0;
           });
           $("subtitulo-vendas").textContent = reaisVendidas.length
-            ? "Total vendido: " + reais(totalVendido) + " · já recebido: " + reais(totalRecebido) +
-              " (venda de exemplo não entra na conta)." +
+            ? "No total vendido (" + reais(totalVendido) + ") entra só o já recebido: " +
+              "à vista integral + parcelas já pagas." +
+              (faltaReceber > 0
+                ? " Falta receber " + reais(faltaReceber) + " de " +
+                  plural(aguardando, "venda parcelada", "vendas parceladas") +
+                  " (fora do total)."
+                : "") +
+              " Venda de exemplo não entra na conta." +
               (buscaVenda ? " Mostrando só as vendas que combinam com a busca." : "")
             : (todas.length ? "Só há venda de exemplo aqui; ela não entra no total vendido." : "");
           var lista = $("lista-vendas");
