@@ -1134,7 +1134,13 @@
             valorTotal: arredondar(v.valorTotal),
             comprador: v.comprador,
             data: v.data,
-            cobrancaId: idSeguro(v.cobrancaId) ? v.cobrancaId : ""
+            cobrancaId: idSeguro(v.cobrancaId) ? v.cobrancaId : "",
+            /* Decisão sobre devolver ao estoque ao excluir a cobrança
+               vinculada (v18). Backup antigo sem as flags importa normal;
+               só booleanos verdadeiros contam. Se as duas vierem, a
+               devolução já feita prevalece (nunca devolver em dobro). */
+            estoqueDevolvido: v.estoqueDevolvido === true,
+            estoqueNaoDevolver: v.estoqueDevolvido === true ? false : v.estoqueNaoDevolver === true
           };
         }
         function sanitizarLista(lista, sanitizar) {
@@ -1236,6 +1242,7 @@
         var parcelasPersonalizadasGuardadas = [];
         var pagandoId = null;
         var excluindoId = null;
+        var exclusaoCobrancaPerguntaEstoque = false;
         var lembreteFechado = false;
 
         function saldo(c) { return arredondar(c.valorTotal - c.valorPago); }
@@ -1538,9 +1545,18 @@
                 '<span class="ir-cobranca">Ver cobrança ›</span></span>' +
                 "<span>" + parcelasTexto +
                 "Já pagou <strong>" + reais(cobranca.valorPago) + "</strong> · falta <strong>" +
-                reais(saldo(cobranca)) + "</strong>" + proximaTexto + "</span></button>";
+                reais(saldo(cobranca)) + "</strong>" + proximaTexto + "</span></button>" +
+                (v.estoqueDevolvido
+                  ? '<div class="vinculo-venda">O item desta venda já voltou ao estoque quando a cobrança anterior foi excluída.</div>'
+                  : "");
             } else if (v.cobrancaId) {
-              vinculo = '<div class="vinculo-venda">A cobrança vinculada a esta venda foi excluída. Se ainda falta receber, toque em “Criar cobrança”.</div>';
+              vinculo = '<div class="vinculo-venda">A cobrança vinculada a esta venda foi excluída. ' +
+                (v.estoqueDevolvido
+                  ? "O item já voltou ao estoque quando a cobrança foi excluída. "
+                  : v.estoqueNaoDevolver
+                    ? "O item não voltou ao estoque (você escolheu assim ao excluir a cobrança). "
+                    : "") +
+                'Se ainda falta receber, toque em “Criar cobrança”.</div>';
             } else {
               vinculo = '<div class="vinculo-venda">Sem cobrança vinculada (venda à vista ou cobrança não criada).</div>';
             }
@@ -2406,6 +2422,7 @@
             excluindoEstoqueId = item.id;
             excluindoVendaId = null;
             excluindoId = null;
+            exclusaoCobrancaPerguntaEstoque = false;
             $("btn-confirmar-excluir").textContent = "Sim, excluir";
             $("btn-confirmar-excluir-ambos").hidden = true;
             var vendasDoItem = (estado.vendas || []).filter(function (v) { return v.itemId === item.id; }).length;
@@ -2415,7 +2432,8 @@
               ") vai sair do estoque." +
               (vendasDoItem ? " Atenção: há " + plural(vendasDoItem, "venda registrada", "vendas registradas") +
                 " deste item; elas continuam na lista de vendas, mas se você excluir uma delas depois, " +
-                "a quantidade NÃO volta para o estoque, porque o item não vai mais existir." : "") +
+                "a quantidade NÃO volta para o estoque, porque o item não vai mais existir. " +
+                "(Se depois você excluir a cobrança vinculada a uma dessas vendas e escolher devolver, o item é recriado no estoque.)" : "") +
               " Se foi engano, toque em “Não, voltar”.";
             abrirModal("modal-excluir");
           }
@@ -2429,9 +2447,15 @@
             ? estado.cobrancas.find(function (c) { return c.id === venda.cobrancaId; }) : null;
           $("titulo-venda").textContent = "Editar venda: " + venda.nomeBem;
           $("btn-confirmar-venda").textContent = "Guardar as mudanças";
-          $("explicacao-venda").textContent = item
-            ? "Corrija os dados da venda. Se mudar a quantidade, o estoque de " + item.nome + " é ajustado."
-            : "Corrija os dados da venda. O item não está mais no estoque, então a quantidade não ajusta estoque nenhum.";
+          var decisaoEstoque = !!(venda.estoqueDevolvido || venda.estoqueNaoDevolver);
+          $("explicacao-venda").textContent = decisaoEstoque
+            ? "Corrija os dados da venda. A quantidade está travada: " +
+              (venda.estoqueDevolvido
+                ? "o item já voltou ao estoque quando a cobrança foi excluída, então mudar a quantidade mexeria no estoque de novo."
+                : "ao excluir a cobrança você escolheu não devolver o item ao estoque, então a quantidade não pode mexer no estoque agora.")
+            : item
+              ? "Corrija os dados da venda. Se mudar a quantidade, o estoque de " + item.nome + " é ajustado."
+              : "Corrija os dados da venda. O item não está mais no estoque, então a quantidade não ajusta estoque nenhum.";
           var aviso = $("aviso-editar-venda");
           aviso.hidden = !cobranca;
           if (cobranca) {
@@ -2443,12 +2467,15 @@
           limparErro("erro-venda");
           $("campo-venda-comprador").value = venda.comprador;
           $("campo-venda-qtd").value = venda.quantidade;
+          $("campo-venda-qtd").disabled = decisaoEstoque;
           var maximo = item ? item.quantidade + venda.quantidade : null;
           if (maximo !== null) $("campo-venda-qtd").max = maximo;
           else $("campo-venda-qtd").removeAttribute("max");
-          $("ajuda-venda-qtd").textContent = maximo !== null
-            ? "No máximo " + maximo + " (estoque atual + o que já foi vendido)."
-            : "Quantidade vendida (número inteiro).";
+          $("ajuda-venda-qtd").textContent = decisaoEstoque
+            ? "Quantidade travada pela decisão sobre o estoque (veja a explicação acima)."
+            : maximo !== null
+              ? "No máximo " + maximo + " (estoque atual + o que já foi vendido)."
+              : "Quantidade vendida (número inteiro).";
           $("campo-venda-valor").value = String(venda.valorTotal).replace(".", ",");
           $("campo-venda-data").value = venda.data;
           atualizarAjudaValorVenda();
@@ -2469,6 +2496,7 @@
             ". Ao confirmar, a quantidade sai do estoque e a venda fica registrada.";
           limparErro("erro-venda");
           $("campo-venda-comprador").value = "";
+          $("campo-venda-qtd").disabled = false;
           $("campo-venda-qtd").value = 1;
           $("campo-venda-qtd").max = item.quantidade;
           $("ajuda-venda-qtd").textContent = "No máximo " + item.quantidade + ".";
@@ -2530,6 +2558,12 @@
             var vendaEditada = estado.vendas.find(function (v) { return v.id === editandoVendaId; });
             if (!vendaEditada) return;
             var itemEditado = estado.estoque.find(function (i) { return i.id === vendaEditada.itemId; });
+            if (vendaEditada.estoqueDevolvido || vendaEditada.estoqueNaoDevolver) {
+              /* Quantidade travada: a decisão sobre o estoque já foi tomada
+                 e não pode mexer no estoque de novo. */
+              qtd = vendaEditada.quantidade;
+              itemEditado = null;
+            }
             if (itemEditado && qtd > itemEditado.quantidade + vendaEditada.quantidade) {
               return mostrarErro("erro-venda",
                 "Só dá para vender no máximo " + (itemEditado.quantidade + vendaEditada.quantidade) +
@@ -2559,7 +2593,7 @@
           var novaVenda = {
             id: novoId(), exemplo: false, itemId: item.id, nomeBem: item.nome,
             quantidade: qtd, valorTotal: valor, comprador: comprador, data: data,
-            cobrancaId: ""
+            cobrancaId: "", estoqueDevolvido: false, estoqueNaoDevolver: false
           };
           estado.vendas.push(novaVenda);
           var criarCobranca = $("campo-venda-cobranca").checked;
@@ -2627,6 +2661,8 @@
           excluindoVendaId = venda.id;
           excluindoEstoqueId = null;
           excluindoId = null;
+          exclusaoCobrancaPerguntaEstoque = false;
+          $("btn-confirmar-excluir-ambos").textContent = "Excluir venda e cobrança";
           var itemDaVenda = estado.estoque.find(function (i) { return i.id === venda.itemId; });
           var cobrancaDaVenda = venda.cobrancaId
             ? estado.cobrancas.find(function (c) { return c.id === venda.cobrancaId; }) : null;
@@ -2634,9 +2670,13 @@
           $("texto-excluir").textContent =
             "A venda de " + venda.nomeBem + " para " + venda.comprador + " (" + reais(venda.valorTotal) +
             ") vai sair da lista" +
-            (itemDaVenda
-              ? " e a quantidade (" + plural(venda.quantidade, "unidade", "unidades") + ") volta para o estoque."
-              : ". O item não está mais no estoque, então nenhuma quantidade volta.") +
+            (venda.estoqueDevolvido
+              ? ". A quantidade NÃO volta de novo: o item já voltou ao estoque quando a cobrança foi excluída."
+              : venda.estoqueNaoDevolver
+                ? ". A quantidade NÃO volta: ao excluir a cobrança, você escolheu não devolver o item ao estoque."
+                : itemDaVenda
+                  ? " e a quantidade (" + plural(venda.quantidade, "unidade", "unidades") + ") volta para o estoque."
+                  : ". O item não está mais no estoque, então nenhuma quantidade volta.") +
             (cobrancaDaVenda
               ? " Há uma cobrança vinculada (" + cobrancaDaVenda.cliente + ", " + reais(cobrancaDaVenda.valorTotal) +
                 "): escolha abaixo excluir só a venda (a cobrança continua sendo cobrada) ou excluir a venda e a cobrança juntas."
@@ -2651,29 +2691,140 @@
         });
 
         /* ---------- excluir ---------- */
+        function gruposDevolucao(vendas) {
+          /* Agrupa vendas vinculadas por item (somando quantidades), para o
+             texto do modal e para a devolução. Item renomeado aparece com o
+             nome atual; item que não existe mais será recriado. */
+          var grupos = [];
+          vendas.forEach(function (v) {
+            var item = estado.estoque.find(function (i) { return i.id === v.itemId; });
+            var chave = item ? "item:" + item.id : "sumiu:" + (v.itemId || v.nomeBem);
+            var grupo = grupos.find(function (g) { return g.chave === chave; });
+            if (!grupo) {
+              grupo = { chave: chave, item: item || null, nome: item ? item.nome : v.nomeBem,
+                        quantidade: 0, valorTotal: 0, vendas: [] };
+              grupos.push(grupo);
+            }
+            grupo.quantidade += v.quantidade;
+            grupo.valorTotal = arredondar(grupo.valorTotal + v.valorTotal);
+            grupo.vendas.push(v);
+          });
+          return grupos;
+        }
+        function textoGruposDevolucao(grupos) {
+          return grupos.map(function (g) {
+            return plural(g.quantidade, "unidade", "unidades") + " de " + g.nome +
+              (g.item ? "" : " (o item não está mais no estoque: ele será recriado com " +
+                plural(g.quantidade, "unidade", "unidades") + " e valor de " +
+                reais(arredondar(g.valorTotal / g.quantidade)) + " cada, estimado pelo valor da venda)");
+          }).join("; ");
+        }
         function abrirExcluir(cobranca) {
           excluindoId = cobranca.id;
           excluindoEstoqueId = null;
           excluindoVendaId = null;
-          $("btn-confirmar-excluir").textContent = "Sim, excluir";
-          $("btn-confirmar-excluir-ambos").hidden = true;
-          var vendasVinculadas = (estado.vendas || []).filter(function (v) {
+          var vinculadas = (estado.vendas || []).filter(function (v) {
             return v.cobrancaId === cobranca.id;
-          }).length;
+          });
+          /* Só pergunta sobre devolver o que ainda não voltou. Se já voltou
+             (cobrança anterior excluída com devolução), não pergunta de novo.
+             Se antes escolheu não devolver e criou cobrança nova, pergunta
+             de novo: é uma decisão nova. */
+          var pendentes = vinculadas.filter(function (v) { return !v.estoqueDevolvido; });
+          var jaVoltaram = vinculadas.filter(function (v) { return v.estoqueDevolvido; });
+          exclusaoCobrancaPerguntaEstoque = pendentes.length > 0;
           $("titulo-excluir").textContent = "Excluir esta cobrança?";
-          $("texto-excluir").textContent =
-            "A cobrança de " + cobranca.cliente + " (" + reais(cobranca.valorTotal) + ") vai sumir da lista." +
-            (vendasVinculadas
-              ? " Atenção: " + plural(vendasVinculadas, "venda do estoque está vinculada", "vendas do estoque estão vinculadas") +
-                " a ela e vai ficar sem cobrança vinculada (a venda continua registrada; dá para criar outra cobrança depois pelo botão “Criar cobrança” na venda)."
-              : "") +
-            " Se foi engano, toque em “Não, voltar”.";
+          var texto = "A cobrança de " + cobranca.cliente + " (" + reais(cobranca.valorTotal) +
+            ") vai sumir da lista.";
+          if (vinculadas.length) {
+            texto += " Atenção: " +
+              plural(vinculadas.length, "venda do estoque está vinculada", "vendas do estoque estão vinculadas") +
+              " a ela e vai ficar sem cobrança vinculada (a venda continua registrada; dá para criar outra cobrança depois pelo botão “Criar cobrança” na venda).";
+          }
+          if (exclusaoCobrancaPerguntaEstoque) {
+            var grupos = gruposDevolucao(pendentes);
+            texto += " O item dessa venda deve voltar para o estoque? " +
+              "Se devolver, voltam " + textoGruposDevolucao(grupos) + ". " +
+              "Se não devolver, o estoque fica como está. Escolha abaixo.";
+            if (jaVoltaram.length) {
+              texto += " (" + textoGruposDevolucao(gruposDevolucao(jaVoltaram)) +
+                " já voltou ao estoque antes e não volta de novo.)";
+            }
+            $("btn-confirmar-excluir").textContent = "Excluir e devolver ao estoque";
+            $("btn-confirmar-excluir-ambos").textContent = "Excluir sem devolver";
+            $("btn-confirmar-excluir-ambos").hidden = false;
+          } else {
+            if (jaVoltaram.length) {
+              texto += " O item dessa venda (" +
+                textoGruposDevolucao(gruposDevolucao(jaVoltaram)) +
+                ") já voltou ao estoque quando a cobrança anterior foi excluída, então nada volta de novo agora.";
+            }
+            texto += " Se foi engano, toque em “Não, voltar”.";
+            $("btn-confirmar-excluir").textContent = "Sim, excluir";
+            $("btn-confirmar-excluir-ambos").hidden = true;
+          }
+          $("texto-excluir").textContent = texto;
           abrirModal("modal-excluir");
+        }
+        function confirmarExclusaoCobranca(devolverAoEstoque) {
+          var cobranca = estado.cobrancas.find(function (c) { return c.id === excluindoId; });
+          if (!cobranca) { fecharModais(); return; }
+          var vinculadas = (estado.vendas || []).filter(function (v) {
+            return v.cobrancaId === cobranca.id;
+          });
+          var pendentes = vinculadas.filter(function (v) { return !v.estoqueDevolvido; });
+          var devolvidos = [], recriados = [];
+          if (exclusaoCobrancaPerguntaEstoque && devolverAoEstoque) {
+            gruposDevolucao(pendentes).forEach(function (grupo) {
+              if (grupo.item) {
+                grupo.item.quantidade = Math.min(LIMITE_QTD, grupo.item.quantidade + grupo.quantidade);
+                devolvidos.push(plural(grupo.quantidade, "unidade", "unidades") + " de " + grupo.item.nome);
+              } else {
+                var recriado = {
+                  id: novoId(), exemplo: false, nome: grupo.nome,
+                  quantidade: grupo.quantidade,
+                  valorUnitario: arredondar(grupo.valorTotal / grupo.quantidade),
+                  observacoes: "Item recriado ao excluir a cobrança vinculada e escolher devolver ao estoque."
+                };
+                estado.estoque.push(recriado);
+                grupo.vendas.forEach(function (v) { v.itemId = recriado.id; });
+                recriados.push(plural(grupo.quantidade, "unidade", "unidades") + " de " + grupo.nome);
+              }
+            });
+            pendentes.forEach(function (v) {
+              v.estoqueDevolvido = true;
+              v.estoqueNaoDevolver = false;
+            });
+          } else if (exclusaoCobrancaPerguntaEstoque) {
+            pendentes.forEach(function (v) { v.estoqueNaoDevolver = true; });
+          }
+          var perguntouEstoque = exclusaoCobrancaPerguntaEstoque;
+          estado.cobrancas = estado.cobrancas.filter(function (c) { return c.id !== cobranca.id; });
+          excluindoId = null;
+          exclusaoCobrancaPerguntaEstoque = false;
+          var salvou = marcarAlterado();
+          fecharModais();
+          renderizar();
+          renderizarEstoque();
+          var mensagem = "Cobrança de " + cobranca.cliente + " excluída";
+          if (devolvidos.length) {
+            mensagem += " e a quantidade voltou para o estoque (" + devolvidos.join("; ") + ")";
+          }
+          if (recriados.length) {
+            mensagem += (devolvidos.length ? "; " : " e ") +
+              "o item foi recriado no estoque (" + recriados.join("; ") + ")";
+          }
+          if (perguntouEstoque && !devolverAoEstoque) {
+            mensagem += " sem devolver o item ao estoque";
+          }
+          avisarSalvo(salvou, mensagem + ".");
         }
         function confirmarExclusaoVenda(tambemCobranca) {
           var venda = estado.vendas.find(function (v) { return v.id === excluindoVendaId; });
           if (!venda) { fecharModais(); return; }
-          var itemVolta = estado.estoque.find(function (i) { return i.id === venda.itemId; });
+          var jaDecidido = !!(venda.estoqueDevolvido || venda.estoqueNaoDevolver);
+          var itemVolta = jaDecidido ? null
+            : estado.estoque.find(function (i) { return i.id === venda.itemId; });
           estado.vendas = estado.vendas.filter(function (v) { return v.id !== venda.id; });
           if (itemVolta) itemVolta.quantidade += venda.quantidade;
           var cobrancaExcluida = false;
@@ -2688,10 +2839,17 @@
           renderizar();
           avisarSalvo(salvou, "Venda excluída" +
             (cobrancaExcluida ? " junto com a cobrança vinculada" : "") +
-            (itemVolta ? " e quantidade devolvida ao estoque." : ". O item não estava mais no estoque, então nada voltou."));
+            (itemVolta
+              ? " e quantidade devolvida ao estoque."
+              : venda.estoqueDevolvido
+                ? ". A quantidade não voltou de novo: o item já tinha voltado ao estoque."
+                : venda.estoqueNaoDevolver
+                  ? ". A quantidade não voltou: você tinha escolhido não devolver ao estoque."
+                  : ". O item não estava mais no estoque, então nada voltou."));
         }
         $("btn-confirmar-excluir-ambos").addEventListener("click", function () {
-          if (excluindoVendaId) confirmarExclusaoVenda(true);
+          if (excluindoVendaId) { confirmarExclusaoVenda(true); return; }
+          if (excluindoId && exclusaoCobrancaPerguntaEstoque) confirmarExclusaoCobranca(false);
         });
         $("btn-confirmar-excluir").addEventListener("click", function () {
           if (excluindoVendaId) { confirmarExclusaoVenda(false); return; }
@@ -2705,13 +2863,7 @@
             avisarSalvo(salvouItem, (item ? item.nome : "Item") + " excluído do estoque.");
             return;
           }
-          var cobranca = estado.cobrancas.find(function (c) { return c.id === excluindoId; });
-          estado.cobrancas = estado.cobrancas.filter(function (c) { return c.id !== excluindoId; });
-          var salvouCobranca = marcarAlterado();
-          fecharModais();
-          renderizar();
-          avisarSalvo(salvouCobranca,
-            "Cobrança" + (cobranca ? " de " + cobranca.cliente : "") + " excluída.");
+          if (excluindoId) confirmarExclusaoCobranca(exclusaoCobrancaPerguntaEstoque);
         });
 
         /* ---------- ações da lista ---------- */
@@ -2766,7 +2918,7 @@
           atualizarFlagExemplo();
           var copia = {
             aplicativo: "minhas-cobrancas",
-            versao: 5,
+            versao: 6,
             exportadoEm: new Date().toISOString(),
             exemplo: estado.exemplo,
             cobrancas: estado.cobrancas,
@@ -2864,7 +3016,7 @@
             }
             if (dados.versao !== undefined &&
                 !(typeof dados.versao === "number" && Math.round(dados.versao) === dados.versao &&
-                  dados.versao >= 1 && dados.versao <= 5)) {
+                  dados.versao >= 1 && dados.versao <= 6)) {
               recusar("a versão do backup (" + String(dados.versao).slice(0, 20) +
                 ") não é conhecida por esta versão do aplicativo.");
               return;
